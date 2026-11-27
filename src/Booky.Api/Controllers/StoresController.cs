@@ -1,0 +1,87 @@
+using Booky.Api.Data;
+using Booky.Api.DTO.Stores;
+using Booky.Api.Entities;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Booky.Api.Controllers;
+
+[ApiController]
+[Route("api/stores")]
+public sealed class StoresController : ControllerBase
+{
+    private readonly BookyDbContext _dbContext;
+
+    public StoresController(BookyDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var store = await _dbContext.Stores.FindAsync(id);
+        if (store is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(new StoreResponse(store.Id, store.Name, store.Address));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateStoreRequest request)
+    {
+        var store = new Store
+        {
+            Name = request.Name,
+            Address = request.Address
+        };
+        _dbContext.Stores.Add(store);
+        await _dbContext.SaveChangesAsync();
+
+        var response = new StoreResponse(store.Id, store.Name, store.Address);
+        return CreatedAtAction(nameof(GetById), new { id = store.Id }, response);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var stores = await _dbContext.Stores
+            .Select(store => new StoreResponse(store.Id, store.Name, store.Address))
+            .ToListAsync();
+
+        return Ok(stores);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateStoreRequest request)
+    {
+        var store = await _dbContext.Stores.FindAsync(id);
+        if (store is null)
+        {
+            return NotFound();
+        }
+
+        store.Name = request.Name;
+        store.Address = request.Address;
+        await _dbContext.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var store = await _dbContext.Stores.FindAsync(id);
+        if (store is null)
+        {
+            return NotFound();
+        }
+
+        _dbContext.Stores.Remove(store);
+        await _dbContext.SaveChangesAsync();
+
+        return NoContent();
+    }
+}
