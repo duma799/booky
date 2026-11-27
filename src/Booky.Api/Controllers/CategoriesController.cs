@@ -3,6 +3,7 @@ using Booky.Api.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Booky.Api.DTO;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Booky.Api.Controllers;
 
@@ -72,7 +73,17 @@ public sealed class CategoriesController : ControllerBase
         }
 
         _dbContext.Categories.Remove(category);
-        await _dbContext.SaveChangesAsync();
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException e)
+        when (e.InnerException is PostgresException postgresException
+              && postgresException.SqlState == PostgresErrorCodes.ForeignKeyViolation
+              && postgresException.ConstraintName == "FK_Books_Categories_CategoryId")
+        {
+            return Conflict("В категории ещё есть книги.");
+        }
         return NoContent();
     }
 

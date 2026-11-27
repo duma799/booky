@@ -20,6 +20,11 @@ public class BookyDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Book>()
+            .HasOne(book => book.Category)
+            .WithMany()
+            .HasForeignKey(book => book.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<BookPrice>()
             .HasKey(price => new { price.BookId, price.StoreId });
     }
