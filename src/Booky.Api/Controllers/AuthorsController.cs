@@ -1,0 +1,90 @@
+using Booky.Api.Data;
+using Microsoft.AspNetCore.Mvc;
+using Booky.Api.DTO.Authors;
+using Booky.Api.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Booky.Api.Controllers;
+
+[ApiController]
+[Route("api/authors")]
+public sealed class AuthorsController : ControllerBase
+{
+    private readonly BookyDbContext _dbContext;
+
+    public AuthorsController(BookyDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var author = await _dbContext.Authors.FindAsync(id);
+        if (author is null)
+        {
+            return NotFound();
+        }
+
+        var response = new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio);
+        return Ok(response);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateAuthorRequest request)
+    {
+        var author = new Author
+        {
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            Bio = request.Bio
+        };
+        await _dbContext.Authors.AddAsync(author);
+        await _dbContext.SaveChangesAsync();
+
+        var response = new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio);
+        return CreatedAtAction(nameof(GetById), new { id = author.Id }, response);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var authors = await _dbContext.Authors
+            .Select(author => new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio))
+            .ToListAsync();
+
+        return Ok(authors);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateAuthorRequest request)
+    {
+        var author = await _dbContext.Authors.FindAsync(id);
+        if (author is null)
+        {
+            return NotFound();
+        }
+
+        author.FirstName = request.FirstName;
+        author.LastName = request.LastName;
+        author.Bio = request.Bio;
+        await _dbContext.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var author = await _dbContext.Authors.FindAsync(id);
+        if (author is null)
+        {
+            return NotFound();
+        }
+
+        _dbContext.Authors.Remove(author);
+        await _dbContext.SaveChangesAsync();
+
+        return NoContent();
+    }
+}
