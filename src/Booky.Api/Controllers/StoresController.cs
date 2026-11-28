@@ -29,6 +29,23 @@ public sealed class StoresController : ControllerBase
         return Ok(new StoreResponse(store.Id, store.Name, store.Address));
     }
 
+    [HttpGet("{id:int}/books")]
+    public async Task<IActionResult> GetBooks(int id)
+    {
+        if (!await _dbContext.Stores.AnyAsync(store => store.Id == id))
+        {
+            return NotFound();
+        }
+
+        var books = await _dbContext.BookPrices
+            .Where(bookPrice => bookPrice.StoreId == id)
+            .Select(bookPrice => new StoreBookResponse(
+                bookPrice.BookId, bookPrice.Book.Title, bookPrice.Book.ISBN, bookPrice.Price))
+            .ToListAsync();
+
+        return Ok(books);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create(CreateStoreRequest request)
     {
