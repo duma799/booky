@@ -1,9 +1,11 @@
-using Microsoft.EntityFrameworkCore;
 using Booky.Api.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Booky.Api.Data;
 
-public class BookyDbContext : DbContext
+public class BookyDbContext : IdentityDbContext<IdentityUser>
 {
     public BookyDbContext(DbContextOptions<BookyDbContext> options)
         : base(options)
