@@ -1,12 +1,15 @@
+using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Stores;
 using Booky.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Booky.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = BookyRoles.CatalogReaders)]
 [Route("api/stores")]
 public sealed class StoresController : ControllerBase
 {
@@ -47,6 +50,7 @@ public sealed class StoresController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Create(CreateStoreRequest request)
     {
         var store = new Store
@@ -72,6 +76,7 @@ public sealed class StoresController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Update(int id, UpdateStoreRequest request)
     {
         var store = await _dbContext.Stores.FindAsync(id);
@@ -88,6 +93,7 @@ public sealed class StoresController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Delete(int id)
     {
         var store = await _dbContext.Stores.FindAsync(id);

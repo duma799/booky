@@ -1,6 +1,8 @@
+using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -8,6 +10,7 @@ using Npgsql;
 namespace Booky.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = BookyRoles.CatalogReaders)]
 [Route("api/book-prices")]
 public sealed class BookPricesController : ControllerBase
 {
@@ -31,6 +34,7 @@ public sealed class BookPricesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Create(CreateBookPriceRequest request)
     {
         if (!await _dbContext.Books.AnyAsync(book => book.Id == request.BookId))
@@ -82,6 +86,7 @@ public sealed class BookPricesController : ControllerBase
     }
 
     [HttpPut("{bookId:int}/{storeId:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Update(int bookId, int storeId, UpdateBookPriceRequest request)
     {
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
@@ -97,6 +102,7 @@ public sealed class BookPricesController : ControllerBase
     }
 
     [HttpDelete("{bookId:int}/{storeId:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Delete(int bookId, int storeId)
     {
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);

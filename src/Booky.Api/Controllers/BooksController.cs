@@ -1,12 +1,15 @@
+using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Books;
 using Booky.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Booky.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = BookyRoles.CatalogReaders)]
 [Route("api/books")]
 public sealed class BooksController : ControllerBase
 {
@@ -31,6 +34,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Create(CreateBookRequest request)
     {
         var authors = await FindRelatedAuthorsAsync(request.CategoryId, request.AuthorIds);
@@ -64,6 +68,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Update(int id, UpdateBookRequest request)
     {
         var book = await _dbContext.Books
@@ -91,6 +96,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Delete(int id)
     {
         var book = await _dbContext.Books.FindAsync(id);

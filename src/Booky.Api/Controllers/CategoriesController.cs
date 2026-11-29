@@ -1,5 +1,7 @@
+using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Booky.Api.DTO;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,7 @@ using Npgsql;
 namespace Booky.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = BookyRoles.CatalogReaders)]
 [Route("api/categories")]
 public sealed class CategoriesController : ControllerBase
 {
@@ -19,6 +22,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Create(CreateCategoryRequest request)
     {
         var category = new Category { Name = request.Name };
@@ -50,6 +54,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Update(int id, UpdateCategoryRequest request)
    {
        var category = await _dbContext.Categories.FindAsync(id);
@@ -64,6 +69,7 @@ public sealed class CategoriesController : ControllerBase
    }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = BookyRoles.SuperUser)]
     public async Task<IActionResult> Delete(int id)
     {
         var category = await _dbContext.Categories.FindAsync(id);

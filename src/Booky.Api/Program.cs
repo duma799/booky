@@ -1,27 +1,45 @@
+using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.OpenApi;
 using Booky.Api.Validation;
 using FluentValidation;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>());
-builder.Services.AddValidatorsFromAssemblyContaining<CreateCategoryRequestValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CredentialsRequestValidator>();
 builder.Services.AddDbContext<BookyDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Booky")));
-builder.Services.AddOpenApi();
+
+builder.Services.AddAuthentication(IdentityConstants.BearerScheme)
+    .AddBearerToken(IdentityConstants.BearerScheme);
+builder.Services.AddIdentityCore<IdentityUser>(options => options.User.RequireUniqueEmail = true)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<BookyDbContext>()
+    .AddSignInManager();
+builder.Services.AddAuthorization();
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer(BearerOpenApi.AddSchemeAsync);
+    options.AddOperationTransformer(BearerOpenApi.RequireBearerAsync);
+});
 
 var app = builder.Build();
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Booky API v1"));
 }
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-app.Run();
+await IdentityBootstrap.InitializeAsync(app.Services, app.Configuration);
+await app.RunAsync();

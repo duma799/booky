@@ -1,4 +1,5 @@
 using Booky.Api.DTO;
+using Booky.Api.DTO.Auth;
 using Booky.Api.DTO.Authors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.DTO.Books;
@@ -6,6 +7,15 @@ using Booky.Api.DTO.Stores;
 using FluentValidation;
 
 namespace Booky.Api.Validation;
+
+public sealed class CredentialsRequestValidator : AbstractValidator<CredentialsRequest>
+{
+    public CredentialsRequestValidator()
+    {
+        RuleFor(request => request.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(request => request.Password).NotEmpty();
+    }
+}
 
 public sealed class CreateCategoryRequestValidator : AbstractValidator<CreateCategoryRequest>
 {
