@@ -1,0 +1,106 @@
+using Booky.Api.DTO;
+using Booky.Api.DTO.Authors;
+using Booky.Api.DTO.BookPrices;
+using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Stores;
+using FluentValidation;
+
+namespace Booky.Api.Validation;
+
+public sealed class CreateCategoryRequestValidator : AbstractValidator<CreateCategoryRequest>
+{
+    public CreateCategoryRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+    }
+}
+
+public sealed class UpdateCategoryRequestValidator : AbstractValidator<UpdateCategoryRequest>
+{
+    public UpdateCategoryRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+    }
+}
+
+public sealed class CreateAuthorRequestValidator : AbstractValidator<CreateAuthorRequest>
+{
+    public CreateAuthorRequestValidator()
+    {
+        RuleFor(request => request.FirstName).NotEmpty();
+        RuleFor(request => request.LastName).NotEmpty();
+        RuleFor(request => request.Bio).NotEmpty();
+    }
+}
+
+public sealed class UpdateAuthorRequestValidator : AbstractValidator<UpdateAuthorRequest>
+{
+    public UpdateAuthorRequestValidator()
+    {
+        RuleFor(request => request.FirstName).NotEmpty();
+        RuleFor(request => request.LastName).NotEmpty();
+        RuleFor(request => request.Bio).NotEmpty();
+    }
+}
+
+public sealed class CreateStoreRequestValidator : AbstractValidator<CreateStoreRequest>
+{
+    public CreateStoreRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+        RuleFor(request => request.Address).NotEmpty();
+    }
+}
+
+public sealed class UpdateStoreRequestValidator : AbstractValidator<UpdateStoreRequest>
+{
+    public UpdateStoreRequestValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty();
+        RuleFor(request => request.Address).NotEmpty();
+    }
+}
+
+public sealed class CreateBookRequestValidator : AbstractValidator<CreateBookRequest>
+{
+    public CreateBookRequestValidator()
+    {
+        RuleFor(request => request.Title).NotEmpty();
+        RuleFor(request => request.Description).NotEmpty();
+        RuleFor(request => request.ISBN).NotEmpty();
+        RuleFor(request => request.CategoryId).GreaterThan(0);
+        RuleFor(request => request.AuthorIds).NotNull();
+        RuleForEach(request => request.AuthorIds).GreaterThan(0);
+    }
+}
+
+public sealed class UpdateBookRequestValidator : AbstractValidator<UpdateBookRequest>
+{
+    public UpdateBookRequestValidator()
+    {
+        RuleFor(request => request.Title).NotEmpty();
+        RuleFor(request => request.Description).NotEmpty();
+        RuleFor(request => request.ISBN).NotEmpty();
+        RuleFor(request => request.CategoryId).GreaterThan(0);
+        RuleFor(request => request.AuthorIds).NotNull();
+        RuleForEach(request => request.AuthorIds).GreaterThan(0);
+    }
+}
+
+public sealed class CreateBookPriceRequestValidator : AbstractValidator<CreateBookPriceRequest>
+{
+    public CreateBookPriceRequestValidator()
+    {
+        RuleFor(request => request.BookId).GreaterThan(0);
+        RuleFor(request => request.StoreId).GreaterThan(0);
+        RuleFor(request => request.Price).GreaterThanOrEqualTo(0).WithMessage("The price cannot be negative.");
+    }
+}
+
+public sealed class UpdateBookPriceRequestValidator : AbstractValidator<UpdateBookPriceRequest>
+{
+    public UpdateBookPriceRequestValidator()
+    {
+        RuleFor(request => request.Price).GreaterThanOrEqualTo(0).WithMessage("The price cannot be negative.");
+    }
+}
