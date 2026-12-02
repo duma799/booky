@@ -10,6 +10,8 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
+[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
 [Route("api/books")]
 public sealed class BooksController : ControllerBase
 {
@@ -21,6 +23,8 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [ProducesResponseType<BookResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetById(int id)
     {
         var book = await SelectBookResponses(_dbContext.Books.Where(book => book.Id == id))
@@ -35,6 +39,8 @@ public sealed class BooksController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType<BookResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateBookRequest request)
     {
         var authors = await FindRelatedAuthorsAsync(request.CategoryId, request.AuthorIds);
@@ -61,6 +67,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType<List<BookResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var books = await SelectBookResponses(_dbContext.Books).ToListAsync();
@@ -69,6 +76,9 @@ public sealed class BooksController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Update(int id, UpdateBookRequest request)
     {
         var book = await _dbContext.Books
@@ -97,6 +107,8 @@ public sealed class BooksController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int id)
     {
         var book = await _dbContext.Books.FindAsync(id);

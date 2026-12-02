@@ -11,6 +11,8 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
+[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
 [Route("api/categories")]
 public sealed class CategoriesController : ControllerBase
 {
@@ -23,6 +25,8 @@ public sealed class CategoriesController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType<CategoryResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateCategoryRequest request)
     {
         var category = new Category { Name = request.Name };
@@ -35,6 +39,8 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [ProducesResponseType<CategoryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetById(int id)
     {
         var category = await _dbContext.Categories.FindAsync(id);
@@ -47,6 +53,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var category = await _dbContext.Categories.Select(x => new CategoryResponse(x.Id, x.Name)).ToListAsync();
@@ -55,6 +62,9 @@ public sealed class CategoriesController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Update(int id, UpdateCategoryRequest request)
    {
        var category = await _dbContext.Categories.FindAsync(id);
@@ -70,6 +80,9 @@ public sealed class CategoriesController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = BookyRoles.SuperUser)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
         var category = await _dbContext.Categories.FindAsync(id);

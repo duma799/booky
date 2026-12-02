@@ -20,8 +20,9 @@ public sealed class AuthController(
 {
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
     public async Task<IActionResult> Register(CredentialsRequest request)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(HttpContext.RequestAborted);
@@ -67,7 +68,8 @@ public sealed class AuthController(
 
     [HttpPost("login")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     public async Task<IActionResult> Login(CredentialsRequest request)
     {
         signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
