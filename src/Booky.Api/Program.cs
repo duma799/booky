@@ -41,5 +41,12 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+if (app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<BookyDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
+
 await IdentityBootstrap.InitializeAsync(app.Services, app.Configuration);
 await app.RunAsync();

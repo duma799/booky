@@ -4,50 +4,40 @@ REST API книжного каталога на ASP.NET Core, EF Core и Postgre
 
 Через публичную регистрацию пользователь получает роль `Viewer` и может читать каталог. `SuperUser` также может создавать, обновлять и удалять записи.
 
-## Запуск локально
+## Запуск после клонирования
 
-Понадобятся .NET 11 SDK и Docker. Команды ниже выполняются из корня репозитория в Bash или Zsh.
+Понадобится запущенный Docker с Compose. Выполняйте команды из корня репозитория.
 
-1. Запустите PostgreSQL 17. Для локальной базы придумайте пароль из букв и цифр и подставьте его вместо `LOCAL_DB_PASSWORD`.
-
-   ```sh
-   booky_db_password='LOCAL_DB_PASSWORD'
-   docker run -d --name booky-postgres \
-     -e POSTGRES_DB=booky -e POSTGRES_USER=booky \
-     -e POSTGRES_PASSWORD="$booky_db_password" \
-     -p 127.0.0.1:5432:5432 \
-     -v booky-pgdata:/var/lib/postgresql/data \
-     postgres:17
-   dotnet user-secrets set 'ConnectionStrings:Booky' \
-     "Host=127.0.0.1;Port=5432;Database=booky;Username=booky;Password=$booky_db_password" \
-     --project src/Booky.Api
-   ```
-
-2. Задайте данные первого администратора. Выберите отдельный email и пароль длиной от 6 символов с заглавной и строчной буквами, цифрой и спецсимволом. Для чтения каталога также можно создать обычный аккаунт через `/api/auth/register`.
+1. Скопируйте `.env.example` в `.env` (`cp .env.example .env` в Bash/Zsh или `Copy-Item .env.example .env` в PowerShell).
+2. В `.env` задайте `BOOKY_DB_PASSWORD` из букв и цифр. Укажите `BOOKY_ADMIN_PASSWORD` в одинарных кавычках. Пароль администратора должен содержать минимум 6 символов, включая заглавную и строчную буквы, цифру и спецсимвол. При желании поменяйте `BOOKY_ADMIN_EMAIL`.
+3. Соберите и запустите приложение.
 
    ```sh
-   dotnet user-secrets set 'BookyAdmin:Email' 'admin@booky.local' --project src/Booky.Api
-   printf 'Пароль администратора: '
-   read -rs booky_admin_password
-   printf '\n'
-   dotnet user-secrets set 'BookyAdmin:Password' "$booky_admin_password" --project src/Booky.Api
-   unset booky_admin_password
+   docker compose up --build -d
    ```
 
-3. Примените миграции и запустите API. При первом запуске Booky создаст роли и аккаунт администратора из User Secrets.
+Compose запустит PostgreSQL, а API применит миграции, создаст роли и учётную запись `SuperUser` по настройкам из `.env`. Повторный запуск с тем же email сохраняет существующую учётную запись и её пароль. Файл `.env` исключён из Git, данные PostgreSQL сохраняются в Docker-томе.
 
-   ```sh
-   dotnet restore
-   dotnet tool restore
-   dotnet ef database update --project src/Booky.Api --startup-project src/Booky.Api -- --environment Development
-   dotnet run --project src/Booky.Api --launch-profile http
-   ```
+После запуска откройте [Swagger UI](http://localhost:5080/swagger/index.html) и войдите через `POST /api/auth/login` с email и паролем администратора. Скопируйте `accessToken` в **Authorize**. Состояние API проверяется по [localhost:5080/health](http://localhost:5080/health), а журнал запуска доступен через `docker compose logs api`. Для остановки используйте `docker compose down`.
 
-   Состояние API можно проверить по [localhost:5080/health](http://localhost:5080/health). Swagger UI доступен по [localhost:5080/swagger](http://localhost:5080/swagger).
+## Запуск из Rider или через .NET CLI
+
+Для запуска API на хосте используйте .NET 11 SDK и доступный PostgreSQL. Задайте строку подключения и параметры администратора в User Secrets проекта `src/Booky.Api`.
+
+```sh
+dotnet user-secrets set 'ConnectionStrings:Booky' 'Host=localhost;Database=booky;Username=booky;Password=LOCAL_DB_PASSWORD' --project src/Booky.Api
+dotnet user-secrets set 'BookyAdmin:Email' 'admin@booky.local' --project src/Booky.Api
+dotnet user-secrets set 'BookyAdmin:Password' 'LOCAL_ADMIN_PASSWORD' --project src/Booky.Api
+dotnet tool restore
+dotnet ef database update --project src/Booky.Api --startup-project src/Booky.Api -- --environment Development
+dotnet run --project src/Booky.Api --launch-profile http
+```
+
+Подставьте параметры своего PostgreSQL и пароль администратора. Для запуска из Rider после миграций выберите профиль `http`.
 
 ## Демонстрационные данные
 
-Оставьте API запущенным и выполните в другом терминале из корня репозитория:
+Оставьте API запущенным. При наличии .NET 11 SDK выполните в другом терминале из корня репозитория:
 
 ```sh
 dotnet run --file scripts/SeedDemo.cs
