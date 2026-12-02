@@ -1,0 +1,141 @@
+#:property PublishAot=false
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+
+var address = args.FirstOrDefault() ?? "http://localhost:5080";
+if (!Uri.TryCreate(address, UriKind.Absolute, out var baseAddress) || !baseAddress.IsLoopback ||
+    (baseAddress.Scheme != Uri.UriSchemeHttp && baseAddress.Scheme != Uri.UriSchemeHttps))
+{
+    Console.Error.WriteLine("Укажите локальный HTTP(S)-адрес Booky.");
+    return 1;
+}
+
+var email = Environment.GetEnvironmentVariable("BOOKY_DEMO_EMAIL");
+if (string.IsNullOrWhiteSpace(email))
+{
+    Console.Write("Email администратора: ");
+    email = Console.ReadLine();
+}
+
+var password = Environment.GetEnvironmentVariable("BOOKY_DEMO_PASSWORD");
+if (string.IsNullOrWhiteSpace(password) && !Console.IsInputRedirected)
+{
+    password = ReadPassword();
+}
+
+if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+{
+    Console.Error.WriteLine("Укажите email и пароль SuperUser.");
+    return 1;
+}
+
+using var api = new HttpClient { BaseAddress = baseAddress, Timeout = TimeSpan.FromSeconds(10) };
+try
+{
+    var login = await PostAsync<LoginResponse>("/api/auth/login", new { email, password }, HttpStatusCode.OK);
+    api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+
+    const string categoryName = "Научная фантастика";
+    var category = await GetOrCreateAsync<Category>("/api/categories", new { name = categoryName },
+        item => item.Name == categoryName);
+
+    const string firstName = "Анна";
+    const string lastName = "Орлова";
+    const string bio = "Автор научно-фантастических романов.";
+    var author = await GetOrCreateAsync<Author>("/api/authors", new { firstName, lastName, bio },
+        item => item.FirstName == firstName && item.LastName == lastName && item.Bio == bio);
+
+    const string title = "Город на орбите";
+    const string isbn = "9780000000002";
+    var book = await GetOrCreateAsync<Book>("/api/books", new
+    {
+        title,
+        description = "Роман о жизни на орбитальной станции.",
+        isbn,
+        categoryId = category.Id,
+        authorIds = new[] { author.Id }
+    }, item => item.Title == title && item.Isbn == isbn && item.CategoryId == category.Id && item.AuthorIds.Contains(author.Id));
+
+    Console.WriteLine($"Книга «{book.Title}», ID {book.Id}");
+    var stores = new[]
+    {
+        (Name: "Booky — Кентрон", Address: "Ереван, Кентрон", Price: 2500m),
+        (Name: "Booky — Арабкир", Address: "Ереван, Арабкир", Price: 3000m)
+    };
+
+    foreach (var entry in stores)
+    {
+        var store = await GetOrCreateAsync<Store>("/api/stores", new { entry.Name, entry.Address },
+            item => item.Name == entry.Name && item.Address == entry.Address);
+        var path = $"/api/book-prices/{book.Id}/{store.Id}";
+        using var response = await api.GetAsync(path);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            await PostAsync<BookPrice>("/api/book-prices", new BookPrice(book.Id, store.Id, entry.Price), HttpStatusCode.Created);
+        }
+        else
+        {
+            response.EnsureSuccessStatusCode();
+        }
+
+        var savedPrice = await api.GetFromJsonAsync<BookPrice>(path)
+            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+        Console.WriteLine($"{store.Name}, ID {store.Id}, цена {savedPrice.Price} — GET {path}");
+    }
+}
+catch (Exception error) when (error is HttpRequestException or InvalidOperationException or TaskCanceledException)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}
+
+return 0;
+
+async Task<T> GetOrCreateAsync<T>(string path, object body, Func<T, bool> matches) where T : class
+{
+    var items = await api.GetFromJsonAsync<T[]>(path)
+        ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+    return items.FirstOrDefault(matches) ?? await PostAsync<T>(path, body, HttpStatusCode.Created);
+}
+
+async Task<T> PostAsync<T>(string path, object body, HttpStatusCode expectedStatus) where T : class
+{
+    using var response = await api.PostAsJsonAsync(path, body);
+    if (response.StatusCode != expectedStatus)
+    {
+        throw new InvalidOperationException($"POST {path} вернул {(int)response.StatusCode}, ожидался {(int)expectedStatus}.");
+    }
+
+    return await response.Content.ReadFromJsonAsync<T>()
+        ?? throw new InvalidOperationException($"Пустой ответ от POST {path}.");
+}
+
+static string ReadPassword()
+{
+    Console.Write("Пароль администратора: ");
+    var password = new StringBuilder();
+    for (var key = Console.ReadKey(intercept: true); key.Key != ConsoleKey.Enter; key = Console.ReadKey(intercept: true))
+    {
+        if (key.Key == ConsoleKey.Backspace && password.Length > 0)
+        {
+            password.Length--;
+        }
+        else if (!char.IsControl(key.KeyChar))
+        {
+            password.Append(key.KeyChar);
+        }
+    }
+
+    Console.WriteLine();
+    return password.ToString();
+}
+
+record LoginResponse(string AccessToken);
+record Category(int Id, string Name);
+record Author(int Id, string FirstName, string LastName, string Bio);
+record Book(int Id, string Title, string Isbn, int CategoryId, int[] AuthorIds);
+record Store(int Id, string Name, string Address);
+record BookPrice(int BookId, int StoreId, decimal Price);
