@@ -7,6 +7,6 @@ RUN dotnet publish --no-restore -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
-COPY --from=build /app ./
+COPY --from=build --chown=app:app /app ./
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Booky.Api.dll"]
