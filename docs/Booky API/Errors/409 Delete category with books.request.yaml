@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/categories/{{categoryId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 5000

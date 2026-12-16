@@ -1,18 +1,18 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.Errors;
 using Booky.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Booky.Api.DTO;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
-[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/categories")]
 public sealed class CategoriesController : ControllerBase
 {
@@ -46,7 +46,7 @@ public sealed class CategoriesController : ControllerBase
         var category = await _dbContext.Categories.FindAsync(id);
         if (category is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Category with ID {id} not found.");
         }
 
         return Ok(new CategoryResponse(category.Id, category.Name));
@@ -66,43 +66,33 @@ public sealed class CategoriesController : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Update(int id, UpdateCategoryRequest request)
-   {
-       var category = await _dbContext.Categories.FindAsync(id);
-       if (category is null)
-       {
-           return NotFound();
-       }
+    {
+        var category = await _dbContext.Categories.FindAsync(id);
+        if (category is null)
+        {
+            throw new NotFoundException($"Category with ID {id} not found.");
+        }
 
-       category.Name = request.Name;
-       await _dbContext.SaveChangesAsync();
-       return NoContent();
-   }
+        category.Name = request.Name;
+        await _dbContext.SaveChangesAsync();
+        return NoContent();
+    }
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = BookyRoles.SuperUser)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Delete(int id)
     {
         var category = await _dbContext.Categories.FindAsync(id);
         if (category is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Category with ID {id} not found.");
         }
 
         _dbContext.Categories.Remove(category);
-        try
-        {
-            await _dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateException e)
-        when (e.InnerException is PostgresException postgresException
-              && postgresException.SqlState == PostgresErrorCodes.ForeignKeyViolation
-              && postgresException.ConstraintName == "FK_Books_Categories_CategoryId")
-        {
-            return Conflict("В категории ещё есть книги.");
-        }
+        await _dbContext.SaveChangesAsync();
         return NoContent();
     }
 

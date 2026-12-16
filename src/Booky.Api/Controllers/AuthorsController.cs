@@ -1,5 +1,6 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.Errors;
 using Microsoft.AspNetCore.Mvc;
 using Booky.Api.DTO.Authors;
 using Booky.Api.Entities;
@@ -10,8 +11,8 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
-[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/authors")]
 public sealed class AuthorsController : ControllerBase
 {
@@ -30,7 +31,7 @@ public sealed class AuthorsController : ControllerBase
         var author = await _dbContext.Authors.FindAsync(id);
         if (author is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Author with ID {id} not found.");
         }
 
         var response = new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio);
@@ -77,7 +78,7 @@ public sealed class AuthorsController : ControllerBase
         var author = await _dbContext.Authors.FindAsync(id);
         if (author is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Author with ID {id} not found.");
         }
 
         author.FirstName = request.FirstName;
@@ -97,7 +98,7 @@ public sealed class AuthorsController : ControllerBase
         var author = await _dbContext.Authors.FindAsync(id);
         if (author is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Author with ID {id} not found.");
         }
 
         _dbContext.Authors.Remove(author);

@@ -1,5 +1,6 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.Errors;
 using Booky.Api.OpenApi;
 using Booky.Api.Validation;
 using FluentValidation;
@@ -9,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>());
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddValidatorsFromAssemblyContaining<CredentialsRequestValidator>();
 builder.Services.AddDbContext<BookyDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Booky")));
@@ -28,6 +31,10 @@ builder.Services.AddOpenApi(options =>
 });
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

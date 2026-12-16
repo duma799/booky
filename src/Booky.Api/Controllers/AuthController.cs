@@ -1,12 +1,11 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Auth;
+using Booky.Api.Errors;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Booky.Api.Controllers;
 
@@ -21,29 +20,18 @@ public sealed class AuthController(
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
     public async Task<IActionResult> Register(CredentialsRequest request)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(HttpContext.RequestAborted);
         var user = new IdentityUser { UserName = request.Email, Email = request.Email };
-        IdentityResult result;
-        try
-        {
-            result = await userManager.CreateAsync(user, request.Password);
-        }
-        catch (DbUpdateException error)
-        when (error.InnerException is PostgresException postgresError
-              && postgresError.SqlState == PostgresErrorCodes.UniqueViolation
-              && postgresError.ConstraintName == "UserNameIndex")
-        {
-            return Conflict("An account with this email already exists.");
-        }
+        var result = await userManager.CreateAsync(user, request.Password);
 
         if (result.Errors.Any(error => error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
             or nameof(IdentityErrorDescriber.DuplicateUserName)))
         {
-            return Conflict("An account with this email already exists.");
+            throw new ConflictException("An account with this email already exists.");
         }
 
         if (!result.Succeeded)
@@ -59,7 +47,8 @@ public sealed class AuthController(
         var assigned = await userManager.AddToRoleAsync(user, BookyRoles.Viewer);
         if (!assigned.Succeeded)
         {
-            return Problem("Could not assign the Viewer role.");
+            throw new InvalidOperationException(
+                $"Could not assign the Viewer role: {string.Join(", ", assigned.Errors.Select(error => error.Code))}.");
         }
 
         await transaction.CommitAsync(HttpContext.RequestAborted);

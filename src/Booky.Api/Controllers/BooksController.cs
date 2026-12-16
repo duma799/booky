@@ -2,6 +2,7 @@ using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Books;
 using Booky.Api.Entities;
+using Booky.Api.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,8 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
-[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/books")]
 public sealed class BooksController : ControllerBase
 {
@@ -31,7 +32,7 @@ public sealed class BooksController : ControllerBase
             .SingleOrDefaultAsync();
         if (book is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Book with ID {id} not found.");
         }
 
         return Ok(book);
@@ -86,7 +87,7 @@ public sealed class BooksController : ControllerBase
             .SingleOrDefaultAsync(book => book.Id == id);
         if (book is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Book with ID {id} not found.");
         }
 
         var authors = await FindRelatedAuthorsAsync(request.CategoryId, request.AuthorIds);
@@ -114,7 +115,7 @@ public sealed class BooksController : ControllerBase
         var book = await _dbContext.Books.FindAsync(id);
         if (book is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Book with ID {id} not found.");
         }
 
         _dbContext.Books.Remove(book);

@@ -1,18 +1,18 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.Errors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
-[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/book-prices")]
 public sealed class BookPricesController : ControllerBase
 {
@@ -31,7 +31,7 @@ public sealed class BookPricesController : ControllerBase
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
         if (bookPrice is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Price for book {bookId} in store {storeId} not found.");
         }
 
         return Ok(new BookPriceResponse(bookPrice.BookId, bookPrice.StoreId, bookPrice.Price));
@@ -41,7 +41,7 @@ public sealed class BookPricesController : ControllerBase
     [Authorize(Roles = BookyRoles.SuperUser)]
     [ProducesResponseType<BookPriceResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<string>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Create(CreateBookPriceRequest request)
     {
         if (!await _dbContext.Books.AnyAsync(book => book.Id == request.BookId))
@@ -66,17 +66,7 @@ public sealed class BookPricesController : ControllerBase
             Price = request.Price
         };
         _dbContext.BookPrices.Add(bookPrice);
-        try
-        {
-            await _dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateException e)
-        when (e.InnerException is PostgresException postgresError
-              && postgresError.SqlState == PostgresErrorCodes.UniqueViolation
-              && postgresError.ConstraintName == "PK_BookPrices")
-        {
-            return Conflict("A price already exists for this book in this store.");
-        }
+        await _dbContext.SaveChangesAsync();
 
         var response = new BookPriceResponse(bookPrice.BookId, bookPrice.StoreId, bookPrice.Price);
         return CreatedAtAction(nameof(GetById), new { bookId = bookPrice.BookId, storeId = bookPrice.StoreId }, response);
@@ -103,7 +93,7 @@ public sealed class BookPricesController : ControllerBase
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
         if (bookPrice is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Price for book {bookId} in store {storeId} not found.");
         }
 
         bookPrice.Price = request.Price;
@@ -121,7 +111,7 @@ public sealed class BookPricesController : ControllerBase
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
         if (bookPrice is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Price for book {bookId} in store {storeId} not found.");
         }
 
         _dbContext.BookPrices.Remove(bookPrice);

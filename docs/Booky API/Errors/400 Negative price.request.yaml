@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/book-prices"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "bookId": {{bookId}},
+      "storeId": {{storeId}},
+      "price": -5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 3000

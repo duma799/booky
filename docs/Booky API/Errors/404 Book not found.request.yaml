@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/999999"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 404', () => pm.response.to.have.status(404));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 2000

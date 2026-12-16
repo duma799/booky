@@ -1,5 +1,6 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
+using Booky.Api.Errors;
 using Booky.Api.DTO.Stores;
 using Booky.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -10,8 +11,8 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = BookyRoles.CatalogReaders)]
-[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/stores")]
 public sealed class StoresController : ControllerBase
 {
@@ -30,7 +31,7 @@ public sealed class StoresController : ControllerBase
         var store = await _dbContext.Stores.FindAsync(id);
         if (store is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Store with ID {id} not found.");
         }
 
         return Ok(new StoreResponse(store.Id, store.Name, store.Address));
@@ -43,7 +44,7 @@ public sealed class StoresController : ControllerBase
     {
         if (!await _dbContext.Stores.AnyAsync(store => store.Id == id))
         {
-            return NotFound();
+            throw new NotFoundException($"Store with ID {id} not found.");
         }
 
         var books = await _dbContext.BookPrices
@@ -94,7 +95,7 @@ public sealed class StoresController : ControllerBase
         var store = await _dbContext.Stores.FindAsync(id);
         if (store is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Store with ID {id} not found.");
         }
 
         store.Name = request.Name;
@@ -113,7 +114,7 @@ public sealed class StoresController : ControllerBase
         var store = await _dbContext.Stores.FindAsync(id);
         if (store is null)
         {
-            return NotFound();
+            throw new NotFoundException($"Store with ID {id} not found.");
         }
 
         _dbContext.Stores.Remove(store);
