@@ -1,59 +1,95 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Errors;
+using Booky.Api.Middleware;
 using Booky.Api.OpenApi;
 using Booky.Api.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
-builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>());
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddValidatorsFromAssemblyContaining<CredentialsRequestValidator>();
-builder.Services.AddDbContext<BookyDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Booky")));
-
-builder.Services.AddAuthentication(IdentityConstants.BearerScheme)
-    .AddBearerToken(IdentityConstants.BearerScheme);
-builder.Services.AddIdentityCore<IdentityUser>(options => options.User.RequireUniqueEmail = true)
-    .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<BookyDbContext>()
-    .AddSignInManager();
-builder.Services.AddAuthorization();
-
-builder.Services.AddOpenApi(options =>
+try
 {
-    options.AddDocumentTransformer(BearerOpenApi.AddSchemeAsync);
-    options.AddOperationTransformer(BearerOpenApi.RequireBearerAsync);
-});
+    var builder = WebApplication.CreateBuilder(args);
 
-var app = builder.Build();
+    builder.Services.AddSerilog((services, configuration) => configuration
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
+    builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>());
+    builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    {
+        if (CorrelationIdMiddleware.Get(context.HttpContext) is { } correlationId)
+        {
+            context.ProblemDetails.Extensions["correlationId"] = correlationId;
+        }
+    });
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+    builder.Services.AddValidatorsFromAssemblyContaining<CredentialsRequestValidator>();
+    builder.Services.AddDbContext<BookyDbContext>(options => options
+        .UseNpgsql(builder.Configuration.GetConnectionString("Booky"))
+        .ConfigureWarnings(warnings => warnings.Log(
+            (RelationalEventId.CommandError, LogLevel.Debug),
+            (CoreEventId.SaveChangesFailed, LogLevel.Debug),
+            (CoreEventId.QueryIterationFailed, LogLevel.Debug))));
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Booky API v1"));
+    builder.Services.AddAuthentication(IdentityConstants.BearerScheme)
+        .AddBearerToken(IdentityConstants.BearerScheme);
+    builder.Services.AddIdentityCore<IdentityUser>(options => options.User.RequireUniqueEmail = true)
+        .AddRoles<IdentityRole>()
+        .AddEntityFrameworkStores<BookyDbContext>()
+        .AddSignInManager();
+    builder.Services.AddAuthorization();
+
+    builder.Services.AddOpenApi(options =>
+    {
+        options.AddDocumentTransformer(BearerOpenApi.AddSchemeAsync);
+        options.AddOperationTransformer(BearerOpenApi.RequireBearerAsync);
+    });
+
+    var app = builder.Build();
+
+    app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Booky API v1"));
+    }
+
+    app.UseHttpsRedirection();
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    if (app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BookyDbContext>();
+        await dbContext.Database.MigrateAsync();
+    }
+
+    await IdentityBootstrap.InitializeAsync(app.Services, app.Configuration);
+    await app.RunAsync();
 }
-
-app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
-
-app.MapControllers();
-
-if (app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+catch (Exception exception) when (exception is not HostAbortedException)
 {
-    await using var scope = app.Services.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<BookyDbContext>();
-    await dbContext.Database.MigrateAsync();
+    Log.Fatal(exception, "Booky API failed to start");
+    throw;
 }
-
-await IdentityBootstrap.InitializeAsync(app.Services, app.Configuration);
-await app.RunAsync();
+finally
+{
+    await Log.CloseAndFlushAsync();
+}

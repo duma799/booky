@@ -15,7 +15,8 @@ namespace Booky.Api.Controllers;
 public sealed class AuthController(
     BookyDbContext dbContext,
     UserManager<IdentityUser> userManager,
-    SignInManager<IdentityUser> signInManager) : ControllerBase
+    SignInManager<IdentityUser> signInManager,
+    ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
@@ -52,6 +53,7 @@ public sealed class AuthController(
         }
 
         await transaction.CommitAsync(HttpContext.RequestAborted);
+        logger.LogInformation("User {UserId} registered with the {Role} role", user.Id, BookyRoles.Viewer);
         return StatusCode(StatusCodes.Status201Created);
     }
 
