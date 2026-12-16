@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{viewerEmail}}",
+      "password": "{{viewerPassword}}"
+    }
+auth:
+  type: noauth
+order: 2000

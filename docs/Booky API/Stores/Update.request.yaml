@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/stores/{{storeId}}"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "name": "Booky Центр",
+      "address": "ул. Абая, 10"
+    }
+order: 4000

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/stores/{{storeId}}/books"
+method: GET
+order: 4000

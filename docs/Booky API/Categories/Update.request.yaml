@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/categories/{{categoryId}}"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "name": "Программирование и IT"
+    }
+order: 4000

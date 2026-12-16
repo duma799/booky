@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{bookId}}"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "title": "Pro C# 10 with .NET 6",
+      "description": "Основы C# и .NET 6",
+      "isbn": "978-1-4842-7868-0",
+      "categoryId": {{categoryId}},
+      "authorIds": [
+        {{authorId}}
+      ]
+    }
+order: 4000

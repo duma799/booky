@@ -1,0 +1,21 @@
+$kind: collection
+description: |-
+  1. В Vault (кнопка внизу справа) добавь секрет booky-admin-password с паролем админа из .env.
+  2. Выполни Auth → Login as admin: токен сохранится в {{token}}.
+  3. Дальше запросы можно выполнять сверху вниз: созданные id сохраняются в переменные.
+variables:
+  baseUrl: http://localhost:5080
+  adminEmail: admin@booky.local
+  viewerEmail: viewer@booky.local
+  viewerPassword: Viewer123!
+  token: ""
+  categoryId: ""
+  authorId: ""
+  bookId: ""
+  storeId: ""
+auth:
+  - id: ce1677f5-16e2-4c40-9fa4-eed346707d1c
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{token}}"

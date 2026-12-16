@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/authors"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "firstName": "Эндрю",
+      "lastName": "Троелсен",
+      "bio": "Автор книг по C# и .NET"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set('authorId', pm.response.json().id);
+          console.log('authorId =', pm.response.json().id);
+      }
+    language: text/javascript
+order: 2000

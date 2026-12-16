@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/categories"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "name": "Программирование"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set('categoryId', pm.response.json().id);
+          console.log('categoryId =', pm.response.json().id);
+      }
+    language: text/javascript
+order: 2000

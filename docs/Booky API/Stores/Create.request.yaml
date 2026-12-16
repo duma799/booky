@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/stores"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "name": "Booky Центр",
+      "address": "ул. Абая, 1"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set('storeId', pm.response.json().id);
+          console.log('storeId =', pm.response.json().id);
+      }
+    language: text/javascript
+order: 2000

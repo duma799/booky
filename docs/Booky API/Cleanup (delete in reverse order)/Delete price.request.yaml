@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/book-prices/{{bookId}}/{{storeId}}"
+method: DELETE
+order: 1000

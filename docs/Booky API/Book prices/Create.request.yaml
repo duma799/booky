@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/book-prices"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "bookId": {{bookId}},
+      "storeId": {{storeId}},
+      "price": 2500
+    }
+order: 2000

@@ -1,0 +1,23 @@
+$kind: http-request
+description: Логинится и сохраняет accessToken в переменную {{token}}. Все остальные запросы берут его автоматически.
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{adminEmail}}",
+      "password": "{{vault:booky-admin-password}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+          pm.collectionVariables.set('token', pm.response.json().accessToken);
+          console.log('token saved');
+      }
+    language: text/javascript
+order: 1000

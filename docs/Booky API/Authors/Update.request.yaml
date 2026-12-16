@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/authors/{{authorId}}"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "firstName": "Эндрю",
+      "lastName": "Троелсен",
+      "bio": "Автор Pro C#"
+    }
+order: 4000
