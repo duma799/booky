@@ -68,7 +68,7 @@ public sealed class AuthController(
             request.Email, request.Password, isPersistent: false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
-            return Unauthorized();
+            throw new UnauthorizedException("Invalid email or password.");
         }
 
         return new EmptyResult();
