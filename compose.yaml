@@ -29,6 +29,7 @@ services:
       Database__ApplyMigrations: 'true'
       BookyAdmin__Email: ${BOOKY_ADMIN_EMAIL:?Set BOOKY_ADMIN_EMAIL in .env}
       BookyAdmin__Password: ${BOOKY_ADMIN_PASSWORD:?Set BOOKY_ADMIN_PASSWORD in .env}
+      Jwt__SigningKey: ${BOOKY_JWT_KEY:?Set BOOKY_JWT_KEY in .env}
 
 volumes:
   pgdata:

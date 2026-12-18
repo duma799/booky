@@ -5,9 +5,12 @@ using Booky.Api.Middleware;
 using Booky.Api.OpenApi;
 using Booky.Api.Validation;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -40,8 +43,29 @@ try
             (CoreEventId.SaveChangesFailed, LogLevel.Debug),
             (CoreEventId.QueryIterationFailed, LogLevel.Debug))));
 
-    builder.Services.AddAuthentication(IdentityConstants.BearerScheme)
-        .AddBearerToken(IdentityConstants.BearerScheme);
+    builder.Services.AddOptions<JwtOptions>()
+        .BindConfiguration(JwtOptions.SectionName)
+        .ValidateDataAnnotations()
+        .ValidateOnStart();
+    builder.Services.AddSingleton<JwtTokenService>();
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+    builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+        {
+            var jwt = jwtOptions.Value;
+            bearer.MapInboundClaims = false;
+            bearer.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidIssuer = jwt.Issuer,
+                ValidAudience = jwt.Audience,
+                IssuerSigningKey = JwtTokenService.CreateSigningKey(jwt),
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30),
+                NameClaimType = BookyClaims.Email,
+                RoleClaimType = BookyClaims.Role
+            };
+        });
     builder.Services.AddIdentityCore<IdentityUser>(options => options.User.RequireUniqueEmail = true)
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<BookyDbContext>()
@@ -57,7 +81,10 @@ try
     var app = builder.Build();
 
     app.UseMiddleware<CorrelationIdMiddleware>();
-    app.UseSerilogRequestLogging();
+    app.UseSerilogRequestLogging(options => options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
+    {
+        diagnostics.Set("UserId", httpContext.User.FindFirst(BookyClaims.UserId)?.Value);
+    });
     app.UseExceptionHandler();
     app.UseStatusCodePages();
 

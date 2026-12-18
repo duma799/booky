@@ -2,7 +2,6 @@ using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Auth;
 using Booky.Api.Errors;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +15,7 @@ public sealed class AuthController(
     BookyDbContext dbContext,
     UserManager<IdentityUser> userManager,
     SignInManager<IdentityUser> signInManager,
+    JwtTokenService tokenService,
     ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
@@ -58,19 +58,33 @@ public sealed class AuthController(
     }
 
     [HttpPost("login")]
-    [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     public async Task<IActionResult> Login(CredentialsRequest request)
     {
-        signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
-        var result = await signInManager.PasswordSignInAsync(
-            request.Email, request.Password, isPersistent: false, lockoutOnFailure: true);
-        if (!result.Succeeded)
+        var user = await userManager.FindByEmailAsync(request.Email);
+        if (user is null)
         {
+            logger.LogWarning("Failed login attempt for user {Email}", request.Email);
             throw new UnauthorizedException("Invalid email or password.");
         }
 
-        return new EmptyResult();
+        var result = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+        {
+            logger.LogWarning("Login attempt for locked out user {UserId}", user.Id);
+            throw new UnauthorizedException("Invalid email or password.");
+        }
+
+        if (!result.Succeeded)
+        {
+            logger.LogWarning("Failed login attempt for user {Email}", request.Email);
+            throw new UnauthorizedException("Invalid email or password.");
+        }
+
+        var roles = await userManager.GetRolesAsync(user);
+        var token = tokenService.Create(user, roles);
+        return Ok(new LoginResponse(token.AccessToken, "Bearer", token.ExpiresInSeconds));
     }
 }
