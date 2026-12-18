@@ -6,6 +6,7 @@ using Booky.Api.OpenApi;
 using Booky.Api.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -70,7 +71,8 @@ try
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<BookyDbContext>()
         .AddSignInManager();
-    builder.Services.AddAuthorization();
+    builder.Services.AddAuthorizationBuilder().AddBookyPolicies();
+    builder.Services.AddSingleton<IAuthorizationHandler, StoreAccessHandler>();
 
     builder.Services.AddOpenApi(options =>
     {

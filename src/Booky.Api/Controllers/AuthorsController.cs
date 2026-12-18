@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Booky.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = BookyRoles.CatalogReaders)]
+[Authorize(Policy = BookyPolicies.CatalogRead)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/authors")]
@@ -39,7 +39,7 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType<AuthorResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateAuthorRequest request)
@@ -69,7 +69,7 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -90,7 +90,7 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int id)

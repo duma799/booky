@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Booky.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = BookyRoles.CatalogReaders)]
+[Authorize(Policy = BookyPolicies.CatalogRead)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/books")]
@@ -39,7 +39,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType<BookResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateBookRequest request)
@@ -76,7 +76,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -107,7 +107,7 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int id)

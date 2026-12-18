@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Booky.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = BookyRoles.CatalogReaders)]
+[Authorize(Policy = BookyPolicies.CatalogRead)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/categories")]
@@ -24,7 +24,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType<CategoryResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateCategoryRequest request)
@@ -61,7 +61,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -79,7 +79,7 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = BookyRoles.SuperUser)]
+    [Authorize(Policy = BookyPolicies.CatalogWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]

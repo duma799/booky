@@ -9,7 +9,7 @@ internal static class IdentityBootstrap
     {
         await using var scope = services.CreateAsyncScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var role in new[] { BookyRoles.Viewer, BookyRoles.SuperUser })
+        foreach (var role in new[] { BookyRoles.Viewer, BookyRoles.Seller, BookyRoles.SuperUser })
         {
             if (!await roleManager.RoleExistsAsync(role))
             {
