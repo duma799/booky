@@ -15,6 +15,9 @@ public sealed class GlobalExceptionHandler(
         ["UserNameIndex"] = "An account with this email already exists.",
         ["PK_BookPrices"] = "A price already exists for this book in this store.",
         ["FK_Books_Categories_CategoryId"] = "The category still has books.",
+        ["FK_Sellers_Stores_StoreId"] = "The store still has sellers.",
+        ["FK_Sales_Stores_StoreId"] = "The store has sales and cannot be deleted.",
+        ["FK_Sales_Books_BookId"] = "The book has sales and cannot be deleted.",
     };
 
     public async ValueTask<bool> TryHandleAsync(

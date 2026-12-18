@@ -16,13 +16,13 @@ partial class BookyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129144420_AddIdentitySchema";
+    public override string LastMigrationId => "20261218184329_AddSellersAndSales";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -130,6 +130,83 @@ partial class BookyDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Categories");
+            });
+
+        modelBuilder.Entity("Booky.Api.Entities.Sale", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("BookId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer");
+
+                b.Property<int>("SellerId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("SoldAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("StoreId")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("numeric(10,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BookId");
+
+                b.HasIndex("SellerId", "SoldAt");
+
+                b.HasIndex("StoreId", "SoldAt");
+
+                b.ToTable("Sales");
+            });
+
+        modelBuilder.Entity("Booky.Api.Entities.Seller", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("FirstName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("HiredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LastName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("StoreId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StoreId");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("Sellers");
             });
 
         modelBuilder.Entity("Booky.Api.Entities.Store", b =>
@@ -392,6 +469,52 @@ partial class BookyDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Book");
 
                 b.Navigation("Store");
+            });
+
+        modelBuilder.Entity("Booky.Api.Entities.Sale", b =>
+            {
+                b.HasOne("Booky.Api.Entities.Book", "Book")
+                    .WithMany()
+                    .HasForeignKey("BookId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Booky.Api.Entities.Seller", "Seller")
+                    .WithMany()
+                    .HasForeignKey("SellerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Booky.Api.Entities.Store", "Store")
+                    .WithMany()
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Book");
+
+                b.Navigation("Seller");
+
+                b.Navigation("Store");
+            });
+
+        modelBuilder.Entity("Booky.Api.Entities.Seller", b =>
+            {
+                b.HasOne("Booky.Api.Entities.Store", "Store")
+                    .WithMany()
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                    .WithOne()
+                    .HasForeignKey("Booky.Api.Entities.Seller", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Store");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
