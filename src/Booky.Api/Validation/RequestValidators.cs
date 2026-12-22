@@ -3,6 +3,7 @@ using Booky.Api.DTO.Auth;
 using Booky.Api.DTO.Authors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Sales;
 using Booky.Api.DTO.Sellers;
 using Booky.Api.DTO.Stores;
 using FluentValidation;
@@ -135,5 +136,15 @@ public sealed class UpdateSellerRequestValidator : AbstractValidator<UpdateSelle
         RuleFor(request => request.FirstName).NotEmpty().MaximumLength(100);
         RuleFor(request => request.LastName).NotEmpty().MaximumLength(100);
         RuleFor(request => request.StoreId).GreaterThan(0);
+    }
+}
+
+public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleRequest>
+{
+    public CreateSaleRequestValidator()
+    {
+        RuleFor(request => request.BookId).GreaterThan(0);
+        RuleFor(request => request.Quantity).InclusiveBetween(1, 1000)
+            .WithMessage("Quantity must be between 1 and 1000.");
     }
 }
