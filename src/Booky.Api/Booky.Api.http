@@ -9,3 +9,24 @@ GET {{Booky.Api_HostAddress}}/health
 Accept: application/json
 
 ###
+
+# @name login
+POST {{Booky.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "seller.kentron@booky.local",
+  "password": "Seller123!"
+}
+
+###
+
+GET {{Booky.Api_HostAddress}}/api/reports/sales-by-store
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+
+GET {{Booky.Api_HostAddress}}/api/reports/top-books?limit=5
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###

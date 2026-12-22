@@ -40,13 +40,13 @@ try
 
     const string categoryName = "Научная фантастика";
     var category = await GetOrCreateAsync<Category>("/api/categories", new { name = categoryName },
-        item => item.Name == categoryName);
+        item => item.Name == categoryName, categoryName);
 
     const string firstName = "Анна";
     const string lastName = "Орлова";
     const string bio = "Автор научно-фантастических романов.";
     var author = await GetOrCreateAsync<Author>("/api/authors", new { firstName, lastName, bio },
-        item => item.FirstName == firstName && item.LastName == lastName && item.Bio == bio);
+        item => item.FirstName == firstName && item.LastName == lastName && item.Bio == bio, lastName);
 
     const string title = "Город на орбите";
     const string isbn = "9780000000002";
@@ -57,7 +57,7 @@ try
         isbn,
         categoryId = category.Id,
         authorIds = new[] { author.Id }
-    }, item => item.Title == title && item.Isbn == isbn && item.CategoryId == category.Id && item.AuthorIds.Contains(author.Id));
+    }, item => item.Title == title && item.Isbn == isbn && item.CategoryId == category.Id && item.AuthorIds.Contains(author.Id), isbn);
 
     Console.WriteLine($"Книга «{book.Title}», ID {book.Id}");
     var stores = new[]
@@ -66,10 +66,11 @@ try
         (Name: "Booky — Арабкир", Address: "Ереван, Арабкир", Price: 3000m)
     };
 
+    var seededStores = new List<Store>();
     foreach (var entry in stores)
     {
         var store = await GetOrCreateAsync<Store>("/api/stores", new { entry.Name, entry.Address },
-            item => item.Name == entry.Name && item.Address == entry.Address);
+            item => item.Name == entry.Name && item.Address == entry.Address, entry.Name);
         var path = $"/api/book-prices/{book.Id}/{store.Id}";
         using var response = await api.GetAsync(path);
         if (response.StatusCode == HttpStatusCode.NotFound)
@@ -84,7 +85,63 @@ try
         var savedPrice = await api.GetFromJsonAsync<BookPrice>(path)
             ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
         Console.WriteLine($"{store.Name}, ID {store.Id}, цена {savedPrice.Price} — GET {path}");
+        seededStores.Add(store);
     }
+
+    var sellerPassword = Environment.GetEnvironmentVariable("BOOKY_DEMO_SELLER_PASSWORD") ?? "Seller123!";
+    var sellers = new[]
+    {
+        (Email: "seller.kentron@booky.local", FirstName: "Арам", LastName: "Петросян", Quantities: new[] { 1, 2, 3 }),
+        (Email: "seller.arabkir@booky.local", FirstName: "Лилит", LastName: "Саргсян", Quantities: new[] { 2 })
+    };
+
+    var adminAuthorization = api.DefaultRequestHeaders.Authorization;
+    for (var index = 0; index < sellers.Length; index++)
+    {
+        var plan = sellers[index];
+        var store = seededStores[index];
+        var seller = await GetOrCreateAsync<Seller>("/api/sellers", new
+        {
+            email = plan.Email,
+            password = sellerPassword,
+            firstName = plan.FirstName,
+            lastName = plan.LastName,
+            storeId = store.Id
+        }, item => item.Email == plan.Email);
+
+        if (!seller.IsActive || seller.StoreId != store.Id)
+        {
+            Console.WriteLine($"Продавец {plan.Email} неактивен или работает в другом магазине, продажи пропущены.");
+            continue;
+        }
+
+        var sellerLogin = await PostAsync<LoginResponse>("/api/auth/login",
+            new { email = plan.Email, password = sellerPassword }, HttpStatusCode.OK);
+        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sellerLogin.AccessToken);
+        try
+        {
+            var existingSales = await api.GetFromJsonAsync<Sale[]>("/api/sales")
+                ?? throw new InvalidOperationException("Пустой ответ от /api/sales.");
+            if (!existingSales.Any(sale => sale.SellerId == seller.Id))
+            {
+                foreach (var quantity in plan.Quantities)
+                {
+                    await PostAsync<Sale>("/api/sales", new { bookId = book.Id, quantity }, HttpStatusCode.Created);
+                }
+            }
+
+            var sales = await api.GetFromJsonAsync<Sale[]>("/api/sales")
+                ?? throw new InvalidOperationException("Пустой ответ от /api/sales.");
+            var own = sales.Where(sale => sale.SellerId == seller.Id).ToArray();
+            Console.WriteLine($"Продавец {plan.Email} ({store.Name}): продаж {own.Length}, выручка {own.Sum(sale => sale.TotalPrice)}");
+        }
+        finally
+        {
+            api.DefaultRequestHeaders.Authorization = adminAuthorization;
+        }
+    }
+
+    Console.WriteLine("Отчёты: GET /api/reports/sales-by-store, top-books, sales-by-seller, revenue-by-day");
 }
 catch (Exception error) when (error is HttpRequestException or InvalidOperationException or TaskCanceledException)
 {
@@ -94,10 +151,21 @@ catch (Exception error) when (error is HttpRequestException or InvalidOperationE
 
 return 0;
 
-async Task<T> GetOrCreateAsync<T>(string path, object body, Func<T, bool> matches) where T : class
+async Task<T> GetOrCreateAsync<T>(string path, object body, Func<T, bool> matches, string? search = null) where T : class
 {
-    var items = await api.GetFromJsonAsync<T[]>(path)
-        ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+    T[] items;
+    if (search is null)
+    {
+        items = await api.GetFromJsonAsync<T[]>(path)
+            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+    }
+    else
+    {
+        var page = await api.GetFromJsonAsync<Page<T>>($"{path}?search={Uri.EscapeDataString(search)}&pageSize=100")
+            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+        items = page.Items;
+    }
+
     return items.FirstOrDefault(matches) ?? await PostAsync<T>(path, body, HttpStatusCode.Created);
 }
 
@@ -134,8 +202,11 @@ static string ReadPassword()
 }
 
 record LoginResponse(string AccessToken);
+record Page<T>(T[] Items, int TotalCount);
 record Category(int Id, string Name);
 record Author(int Id, string FirstName, string LastName, string Bio);
 record Book(int Id, string Title, string Isbn, int CategoryId, int[] AuthorIds);
 record Store(int Id, string Name, string Address);
 record BookPrice(int BookId, int StoreId, decimal Price);
+record Seller(int Id, string Email, int StoreId, bool IsActive);
+record Sale(int Id, int SellerId, int StoreId, decimal TotalPrice);
