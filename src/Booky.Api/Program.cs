@@ -1,6 +1,7 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Errors;
+using Booky.Api.Filters;
 using Booky.Api.Middleware;
 using Booky.Api.OpenApi;
 using Booky.Api.Services;
@@ -28,7 +29,15 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
 
-    builder.Services.AddControllers(options => options.Filters.Add<RequestValidationFilter>());
+    builder.Services.AddOptions<ActionTimingOptions>()
+        .BindConfiguration(ActionTimingOptions.SectionName)
+        .ValidateDataAnnotations()
+        .ValidateOnStart();
+    builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<ActionTimingFilter>();
+        options.Filters.Add<RequestValidationFilter>();
+    });
     builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
     {
         if (CorrelationIdMiddleware.Get(context.HttpContext) is { } correlationId)

@@ -18,4 +18,16 @@ public sealed class DiagnosticsController(IHostEnvironment environment) : Contro
 
         throw new InvalidOperationException("Test exception from /api/diagnostics/error.");
     }
+
+    [HttpGet("slow")]
+    public async Task<IActionResult> Slow([FromQuery] int ms = 700)
+    {
+        if (!environment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        await Task.Delay(Math.Clamp(ms, 0, 5000), HttpContext.RequestAborted);
+        return NoContent();
+    }
 }
