@@ -1,0 +1,28 @@
+$kind: http-request
+description: Email генерируется заново при каждом запуске, чтобы коллекцию можно было гонять повторно.
+url: "{{baseUrl}}/api/sellers"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{sellerEmail}}",
+      "password": "{{sellerPassword}}",
+      "firstName": "Мария",
+      "lastName": "Иванова",
+      "storeId": {{storeId}}
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('sellerEmail', `seller${Date.now()}@booky.local`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set('sellerId', pm.response.json().id);
+          console.log('sellerId =', pm.response.json().id);
+      }
+    language: text/javascript
+order: 1000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Админ создаёт продавца в магазине {{storeId}}, продавец логинится. Токен продавца сохраняется в {{sellerToken}}.
+order: 7200

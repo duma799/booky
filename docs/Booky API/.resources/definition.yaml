@@ -1,11 +1,13 @@
 $kind: collection
 description: |-
-  1. В Vault (кнопка внизу справа) добавь секрет booky-admin-password с паролем админа из .env.
-  2. Выполни Auth → Login as admin: токен сохранится в {{token}}.
-  3. Дальше запросы можно выполнять сверху вниз: созданные id сохраняются в переменные.
+  1. Запусти Auth сверху вниз: последним идёт Login as admin, его токен сохранится в {{token}}. Пароль админа лежит в переменной коллекции adminPassword (по умолчанию из compose.yaml). Если задал свой в .env, поменяй её.
+  2. Дальше запросы можно выполнять сверху вниз: созданные id сохраняются в переменные.
+  3. Папка Sellers создаёт продавца и сохраняет его токен в {{sellerToken}}: запросы с пометкой (seller) идут от его имени.
+  4. Login as viewer заменяет {{token}} на токен Viewer. Чтобы вернуть права админа, выполни Login as admin.
 variables:
   baseUrl: http://localhost:5080
   adminEmail: admin@booky.local
+  adminPassword: Admin123!
   viewerEmail: viewer@booky.local
   viewerPassword: Viewer123!
   token: ""
@@ -13,6 +15,11 @@ variables:
   authorId: ""
   bookId: ""
   storeId: ""
+  sellerEmail: ""
+  sellerPassword: Seller123!
+  sellerToken: ""
+  sellerId: ""
+  saleId: ""
 auth:
   - id: ce1677f5-16e2-4c40-9fa4-eed346707d1c
     type: bearer

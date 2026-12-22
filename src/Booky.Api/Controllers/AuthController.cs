@@ -5,6 +5,7 @@ using Booky.Api.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Booky.Api.Controllers;
 
@@ -77,7 +78,20 @@ public sealed class AuthController(
         }
 
         var roles = await userManager.GetRolesAsync(user);
-        var token = tokenService.Create(user, roles);
+        int? storeId = null;
+        if (roles.Contains(BookyRoles.Seller))
+        {
+            var seller = await dbContext.Sellers.SingleOrDefaultAsync(seller => seller.UserId == user.Id);
+            if (seller is not { IsActive: true })
+            {
+                logger.LogWarning("Login attempt for inactive seller {UserId}", user.Id);
+                throw new UnauthorizedException("Invalid email or password.");
+            }
+
+            storeId = seller.StoreId;
+        }
+
+        var token = tokenService.Create(user, roles, storeId);
         return Ok(new LoginResponse(token.AccessToken, "Bearer", token.ExpiresInSeconds));
     }
 }

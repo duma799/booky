@@ -13,7 +13,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options)
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public IssuedToken Create(IdentityUser user, IEnumerable<string> roles)
+    public IssuedToken Create(IdentityUser user, IEnumerable<string> roles, int? storeId = null)
     {
         var jwt = options.Value;
         var now = DateTime.UtcNow;
@@ -26,6 +26,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options)
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
         };
         claims.AddRange(roles.Select(role => new Claim(BookyClaims.Role, role)));
+        if (storeId is not null)
+        {
+            claims.Add(new Claim(BookyClaims.StoreId, storeId.Value.ToString(), ClaimValueTypes.Integer32));
+        }
 
         var descriptor = new SecurityTokenDescriptor
         {

@@ -7,7 +7,7 @@ body:
   content: |-
     {
       "email": "{{adminEmail}}",
-      "password": "{{vault:booky-admin-password}}"
+      "password": "{{adminPassword}}"
     }
 auth:
   type: noauth
@@ -20,4 +20,4 @@ scripts:
           console.log('token saved');
       }
     language: text/javascript
-order: 1000
+order: 9000

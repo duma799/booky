@@ -3,6 +3,7 @@ using Booky.Api.DTO.Auth;
 using Booky.Api.DTO.Authors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Sellers;
 using Booky.Api.DTO.Stores;
 using FluentValidation;
 
@@ -112,5 +113,27 @@ public sealed class UpdateBookPriceRequestValidator : AbstractValidator<UpdateBo
     public UpdateBookPriceRequestValidator()
     {
         RuleFor(request => request.Price).GreaterThanOrEqualTo(0).WithMessage("The price cannot be negative.");
+    }
+}
+
+public sealed class CreateSellerRequestValidator : AbstractValidator<CreateSellerRequest>
+{
+    public CreateSellerRequestValidator()
+    {
+        RuleFor(request => request.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(request => request.Password).NotEmpty();
+        RuleFor(request => request.FirstName).NotEmpty().MaximumLength(100);
+        RuleFor(request => request.LastName).NotEmpty().MaximumLength(100);
+        RuleFor(request => request.StoreId).GreaterThan(0);
+    }
+}
+
+public sealed class UpdateSellerRequestValidator : AbstractValidator<UpdateSellerRequest>
+{
+    public UpdateSellerRequestValidator()
+    {
+        RuleFor(request => request.FirstName).NotEmpty().MaximumLength(100);
+        RuleFor(request => request.LastName).NotEmpty().MaximumLength(100);
+        RuleFor(request => request.StoreId).GreaterThan(0);
     }
 }
