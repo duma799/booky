@@ -488,3 +488,11 @@ $RECYCLE.BIN/
 
 # Local reference books and task PDF
 *.pdf
+
+# Personal notes and local tools
+/docs/*.md
+!/docs/ARCHITECTURE.md
+/.postman/
+/postman/
+/skills/
+/.vscode/
