@@ -3,6 +3,7 @@ using Booky.Api.DTO.Auth;
 using Booky.Api.DTO.Authors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Reports;
 using Booky.Api.DTO.Sales;
 using Booky.Api.DTO.Sellers;
 using Booky.Api.DTO.Stores;
@@ -146,5 +147,23 @@ public sealed class CreateSaleRequestValidator : AbstractValidator<CreateSaleReq
         RuleFor(request => request.BookId).GreaterThan(0);
         RuleFor(request => request.Quantity).InclusiveBetween(1, 1000)
             .WithMessage("Quantity must be between 1 and 1000.");
+    }
+}
+
+public sealed class ReportQueryValidator : AbstractValidator<ReportQuery>
+{
+    public ReportQueryValidator()
+    {
+        RuleFor(query => ReportPeriod.Resolve(query))
+            .Must(period => period.From <= period.To)
+            .WithMessage("'from' must be on or before 'to'.")
+            .DependentRules(() => RuleFor(query => ReportPeriod.Resolve(query))
+                .Must(period => period.Days <= ReportPeriod.MaxDays)
+                .WithMessage("The period cannot be longer than one year.")
+                .OverridePropertyName(nameof(ReportQuery.From)))
+            .OverridePropertyName(nameof(ReportQuery.From));
+        RuleFor(query => query.StoreId).GreaterThan(0);
+        RuleFor(query => query.Limit).InclusiveBetween(1, 100)
+            .WithMessage("Limit must be between 1 and 100.");
     }
 }

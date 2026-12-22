@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/reports/top-books?from=2025-01-01&to=2026-12-31"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 7500

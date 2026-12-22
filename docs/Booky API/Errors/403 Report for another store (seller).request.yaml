@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/reports/sales-by-store?storeId=999999"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{sellerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 403', () => pm.response.to.have.status(403));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 7000

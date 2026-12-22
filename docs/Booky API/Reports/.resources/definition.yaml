@@ -1,0 +1,3 @@
+$kind: collection
+description: "Отчёты: from/to (по умолчанию последние 30 дней), storeId, limit (только top-books, 1..100). Продавец видит только свой магазин."
+order: 7400

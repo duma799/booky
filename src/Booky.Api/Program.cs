@@ -3,6 +3,7 @@ using Booky.Api.Data;
 using Booky.Api.Errors;
 using Booky.Api.Middleware;
 using Booky.Api.OpenApi;
+using Booky.Api.Services;
 using Booky.Api.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -73,6 +74,7 @@ try
         .AddSignInManager();
     builder.Services.AddAuthorizationBuilder().AddBookyPolicies();
     builder.Services.AddSingleton<IAuthorizationHandler, StoreAccessHandler>();
+    builder.Services.AddScoped<ReportService>();
 
     builder.Services.AddOpenApi(options =>
     {
