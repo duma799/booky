@@ -1,12 +1,14 @@
 name: booky
 
+# Defaults below are for local demo only. Override them in .env.
+
 services:
   db:
     image: postgres:17
     environment:
       POSTGRES_DB: booky
       POSTGRES_USER: booky
-      POSTGRES_PASSWORD: ${BOOKY_DB_PASSWORD:?Set BOOKY_DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${BOOKY_DB_PASSWORD:-booky123}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,11 +27,11 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: '8080'
-      ConnectionStrings__Booky: Host=db;Database=booky;Username=booky;Password=${BOOKY_DB_PASSWORD:?Set BOOKY_DB_PASSWORD in .env}
+      ConnectionStrings__Booky: Host=db;Database=booky;Username=booky;Password=${BOOKY_DB_PASSWORD:-booky123}
       Database__ApplyMigrations: 'true'
-      BookyAdmin__Email: ${BOOKY_ADMIN_EMAIL:?Set BOOKY_ADMIN_EMAIL in .env}
-      BookyAdmin__Password: ${BOOKY_ADMIN_PASSWORD:?Set BOOKY_ADMIN_PASSWORD in .env}
-      Jwt__SigningKey: ${BOOKY_JWT_KEY:?Set BOOKY_JWT_KEY in .env}
+      BookyAdmin__Email: ${BOOKY_ADMIN_EMAIL:-admin@booky.local}
+      BookyAdmin__Password: ${BOOKY_ADMIN_PASSWORD:-Admin123!}
+      Jwt__SigningKey: ${BOOKY_JWT_KEY:-local-dev-key-change-me-0123456789abcdef}
 
 volumes:
   pgdata:
