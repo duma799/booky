@@ -9,7 +9,6 @@ namespace Booky.Api.Controllers;
 public sealed class DiagnosticsController(IHostEnvironment environment) : ControllerBase
 {
     [HttpGet("error")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
     public IActionResult ThrowError()
     {
         if (!environment.IsDevelopment())

@@ -11,8 +11,6 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Policy = BookyPolicies.CatalogRead)]
-[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/book-prices")]
 public sealed class BookPricesController : ControllerBase
 {
@@ -24,8 +22,6 @@ public sealed class BookPricesController : ControllerBase
     }
 
     [HttpGet("{bookId:int}/{storeId:int}")]
-    [ProducesResponseType<BookPriceResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetById(int bookId, int storeId)
     {
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
@@ -39,9 +35,6 @@ public sealed class BookPricesController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType<BookPriceResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Create(CreateBookPriceRequest request)
     {
         if (!await _dbContext.Books.AnyAsync(book => book.Id == request.BookId))
@@ -73,7 +66,6 @@ public sealed class BookPricesController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType<List<BookPriceResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var prices = await _dbContext.BookPrices
@@ -85,9 +77,6 @@ public sealed class BookPricesController : ControllerBase
 
     [HttpPut("{bookId:int}/{storeId:int}")]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Update(int bookId, int storeId, UpdateBookPriceRequest request)
     {
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);
@@ -104,8 +93,6 @@ public sealed class BookPricesController : ControllerBase
 
     [HttpDelete("{bookId:int}/{storeId:int}")]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int bookId, int storeId)
     {
         var bookPrice = await _dbContext.BookPrices.FindAsync(bookId, storeId);

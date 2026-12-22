@@ -1,5 +1,5 @@
-
 using Serilog.Context;
+
 namespace Booky.Api.Middleware;
 
 public sealed class CorrelationIdMiddleware(RequestDelegate next)

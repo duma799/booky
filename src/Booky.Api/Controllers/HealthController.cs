@@ -7,7 +7,6 @@ namespace Booky.Api.Controllers;
 public sealed class HealthController : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<HealthResponse>(StatusCodes.Status200OK)]
     public ActionResult<HealthResponse> Get() => new HealthResponse("ok");
 }
 

@@ -11,8 +11,6 @@ namespace Booky.Api.Controllers;
 
 [ApiController]
 [Authorize(Policy = BookyPolicies.CatalogRead)]
-[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [Route("api/authors")]
 public sealed class AuthorsController : ControllerBase
 {
@@ -24,8 +22,6 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<AuthorResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetById(int id)
     {
         var author = await _dbContext.Authors.FindAsync(id);
@@ -40,8 +36,6 @@ public sealed class AuthorsController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType<AuthorResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create(CreateAuthorRequest request)
     {
         var author = new Author
@@ -58,7 +52,6 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType<List<AuthorResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var authors = await _dbContext.Authors
@@ -70,9 +63,6 @@ public sealed class AuthorsController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Update(int id, UpdateAuthorRequest request)
     {
         var author = await _dbContext.Authors.FindAsync(id);
@@ -91,8 +81,6 @@ public sealed class AuthorsController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [Authorize(Policy = BookyPolicies.CatalogWrite)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int id)
     {
         var author = await _dbContext.Authors.FindAsync(id);

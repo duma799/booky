@@ -19,10 +19,6 @@ public sealed class AuthController(
     ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
-    [ProducesResponseType(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
     public async Task<IActionResult> Register(CredentialsRequest request)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(HttpContext.RequestAborted);
@@ -58,9 +54,6 @@ public sealed class AuthController(
     }
 
     [HttpPost("login")]
-    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     public async Task<IActionResult> Login(CredentialsRequest request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
