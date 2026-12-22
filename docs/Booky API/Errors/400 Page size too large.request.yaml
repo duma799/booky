@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books?pageSize=101"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      pm.test('ProblemDetails body', () => pm.expect(pm.response.json()).to.have.property('traceId'));
+    language: text/javascript
+order: 8000

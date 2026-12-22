@@ -1,6 +1,8 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Errors;
+using Booky.Api.DTO.Common;
+using Booky.Api.Paging;
 using Booky.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -47,10 +49,22 @@ public sealed class CategoriesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] PageQuery query)
     {
-        var category = await _dbContext.Categories.Select(x => new CategoryResponse(x.Id, x.Name)).ToListAsync();
-        return Ok(category);
+        var categories = _dbContext.Categories.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = PagingExtensions.ContainsPattern(query.Search);
+            categories = categories.Where(category => EF.Functions.ILike(category.Name, pattern));
+        }
+
+        var page = await categories
+            .OrderBy(category => category.Name)
+            .ThenBy(category => category.Id)
+            .Select(category => new CategoryResponse(category.Id, category.Name))
+            .ToPagedResponseAsync(query, HttpContext.RequestAborted);
+
+        return Ok(page);
     }
 
     [HttpPut("{id:int}")]

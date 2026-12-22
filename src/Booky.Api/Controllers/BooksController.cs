@@ -1,8 +1,10 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Common;
 using Booky.Api.Entities;
 using Booky.Api.Errors;
+using Booky.Api.Paging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -62,10 +64,43 @@ public sealed class BooksController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] BookQuery query)
     {
-        var books = await SelectBookResponses(_dbContext.Books).ToListAsync();
-        return Ok(books);
+        var books = _dbContext.Books.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = PagingExtensions.ContainsPattern(query.Search);
+            books = books.Where(book => EF.Functions.ILike(book.Title, pattern) || EF.Functions.ILike(book.ISBN, pattern));
+        }
+
+        if (query.CategoryId is not null)
+        {
+            books = books.Where(book => book.CategoryId == query.CategoryId);
+        }
+
+        if (query.AuthorId is not null)
+        {
+            books = books.Where(book => book.Authors.Any(author => author.Id == query.AuthorId));
+        }
+
+        if (query.StoreId is not null || query.MinPrice is not null || query.MaxPrice is not null)
+        {
+            books = books.Where(book => book.BookPrices.Any(price =>
+                (query.StoreId == null || price.StoreId == query.StoreId) &&
+                (query.MinPrice == null || price.Price >= query.MinPrice) &&
+                (query.MaxPrice == null || price.Price <= query.MaxPrice)));
+        }
+
+        books = (query.SortBy.ToLowerInvariant(), query.Descending) switch
+        {
+            (BookQuery.SortByTitle, false) => books.OrderBy(book => book.Title).ThenBy(book => book.Id),
+            (BookQuery.SortByTitle, true) => books.OrderByDescending(book => book.Title).ThenBy(book => book.Id),
+            (_, true) => books.OrderByDescending(book => book.Id),
+            _ => books.OrderBy(book => book.Id)
+        };
+
+        return Ok(await SelectBookResponses(books).ToPagedResponseAsync(query, HttpContext.RequestAborted));
     }
 
     [HttpPut("{id:int}")]

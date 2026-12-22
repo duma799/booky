@@ -1,6 +1,8 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Errors;
+using Booky.Api.DTO.Common;
+using Booky.Api.Paging;
 using Microsoft.AspNetCore.Mvc;
 using Booky.Api.DTO.Authors;
 using Booky.Api.Entities;
@@ -52,13 +54,23 @@ public sealed class AuthorsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] PageQuery query)
     {
-        var authors = await _dbContext.Authors
-            .Select(author => new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio))
-            .ToListAsync();
+        var authors = _dbContext.Authors.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = PagingExtensions.ContainsPattern(query.Search);
+            authors = authors.Where(author => EF.Functions.ILike(author.FirstName + " " + author.LastName, pattern));
+        }
 
-        return Ok(authors);
+        var page = await authors
+            .OrderBy(author => author.LastName)
+            .ThenBy(author => author.FirstName)
+            .ThenBy(author => author.Id)
+            .Select(author => new AuthorResponse(author.Id, author.FirstName, author.LastName, author.Bio))
+            .ToPagedResponseAsync(query, HttpContext.RequestAborted);
+
+        return Ok(page);
     }
 
     [HttpPut("{id:int}")]

@@ -1,6 +1,8 @@
 using Booky.Api.Auth;
 using Booky.Api.Data;
 using Booky.Api.Errors;
+using Booky.Api.DTO.Common;
+using Booky.Api.Paging;
 using Booky.Api.DTO.Stores;
 using Booky.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -67,13 +69,22 @@ public sealed class StoresController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] PageQuery query)
     {
-        var stores = await _dbContext.Stores
-            .Select(store => new StoreResponse(store.Id, store.Name, store.Address))
-            .ToListAsync();
+        var stores = _dbContext.Stores.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = PagingExtensions.ContainsPattern(query.Search);
+            stores = stores.Where(store => EF.Functions.ILike(store.Name, pattern) || EF.Functions.ILike(store.Address, pattern));
+        }
 
-        return Ok(stores);
+        var page = await stores
+            .OrderBy(store => store.Name)
+            .ThenBy(store => store.Id)
+            .Select(store => new StoreResponse(store.Id, store.Name, store.Address))
+            .ToPagedResponseAsync(query, HttpContext.RequestAborted);
+
+        return Ok(page);
     }
 
     [HttpPut("{id:int}")]

@@ -3,6 +3,7 @@ using Booky.Api.DTO.Auth;
 using Booky.Api.DTO.Authors;
 using Booky.Api.DTO.BookPrices;
 using Booky.Api.DTO.Books;
+using Booky.Api.DTO.Common;
 using Booky.Api.DTO.Reports;
 using Booky.Api.DTO.Sales;
 using Booky.Api.DTO.Sellers;
@@ -165,5 +166,38 @@ public sealed class ReportQueryValidator : AbstractValidator<ReportQuery>
         RuleFor(query => query.StoreId).GreaterThan(0);
         RuleFor(query => query.Limit).InclusiveBetween(1, 100)
             .WithMessage("Limit must be between 1 and 100.");
+    }
+}
+
+public sealed class PageQueryValidator : AbstractValidator<PageQuery>
+{
+    public PageQueryValidator()
+    {
+        RuleFor(query => query.Search).MaximumLength(100);
+        RuleFor(query => query.Page).GreaterThanOrEqualTo(1);
+        RuleFor(query => query.PageSize).InclusiveBetween(1, PageQuery.MaxPageSize)
+            .WithMessage($"PageSize must be between 1 and {PageQuery.MaxPageSize}.");
+    }
+}
+
+public sealed class BookQueryValidator : AbstractValidator<BookQuery>
+{
+    private static readonly string[] SortFields = [BookQuery.SortById, BookQuery.SortByTitle];
+
+    public BookQueryValidator()
+    {
+        Include(new PageQueryValidator());
+        RuleFor(query => query.CategoryId).GreaterThan(0);
+        RuleFor(query => query.AuthorId).GreaterThan(0);
+        RuleFor(query => query.StoreId).GreaterThan(0);
+        RuleFor(query => query.MinPrice).GreaterThanOrEqualTo(0);
+        RuleFor(query => query.MaxPrice).GreaterThanOrEqualTo(0);
+        RuleFor(query => query.MinPrice)
+            .LessThanOrEqualTo(query => query.MaxPrice!.Value)
+            .When(query => query.MinPrice is not null && query.MaxPrice is not null)
+            .WithMessage("MinPrice must be less than or equal to MaxPrice.");
+        RuleFor(query => query.SortBy)
+            .Must(sortBy => SortFields.Contains(sortBy, StringComparer.OrdinalIgnoreCase))
+            .WithMessage($"SortBy must be one of: {string.Join(", ", SortFields)}.");
     }
 }
