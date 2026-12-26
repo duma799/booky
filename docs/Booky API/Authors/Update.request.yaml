@@ -5,8 +5,8 @@ body:
   type: json
   content: |-
     {
-      "firstName": "Эндрю",
-      "lastName": "Троелсен",
-      "bio": "Автор Pro C#"
+      "firstName": "Andrew",
+      "lastName": "Troelsen",
+      "bio": "Author of Pro C#"
     }
 order: 4000

@@ -5,9 +5,9 @@ body:
   type: json
   content: |-
     {
-      "firstName": "Эндрю",
-      "lastName": "Троелсен",
-      "bio": "Автор книг по C# и .NET"
+      "firstName": "Andrew",
+      "lastName": "Troelsen",
+      "bio": "Author of books on C# and .NET"
     }
 scripts:
   - type: afterResponse

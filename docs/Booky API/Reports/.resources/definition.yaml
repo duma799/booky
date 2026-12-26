@@ -1,6 +1,4 @@
 $kind: collection
 description: |-
   Reports: from/to (the last 30 days by default), storeId, limit (top-books only, 1..100). A seller sees only their own store.
-
-  Отчёты: from/to (по умолчанию последние 30 дней), storeId, limit (только top-books, 1..100). Продавец видит только свой магазин.
 order: 7400

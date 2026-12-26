@@ -9,14 +9,14 @@ var address = args.FirstOrDefault() ?? "http://localhost:5080";
 if (!Uri.TryCreate(address, UriKind.Absolute, out var baseAddress) || !baseAddress.IsLoopback ||
     (baseAddress.Scheme != Uri.UriSchemeHttp && baseAddress.Scheme != Uri.UriSchemeHttps))
 {
-    Console.Error.WriteLine("Укажите локальный HTTP(S)-адрес Booky.");
+    Console.Error.WriteLine("Enter a local HTTP(S) address for Booky.");
     return 1;
 }
 
 var email = Environment.GetEnvironmentVariable("BOOKY_DEMO_EMAIL");
 if (string.IsNullOrWhiteSpace(email))
 {
-    Console.Write("Email администратора: ");
+    Console.Write("Admin email: ");
     email = Console.ReadLine();
 }
 
@@ -28,7 +28,7 @@ if (string.IsNullOrWhiteSpace(password) && !Console.IsInputRedirected)
 
 if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
 {
-    Console.Error.WriteLine("Укажите email и пароль SuperUser.");
+    Console.Error.WriteLine("Enter the SuperUser email and password.");
     return 1;
 }
 
@@ -38,32 +38,32 @@ try
     var login = await PostAsync<LoginResponse>("/api/auth/login", new { email, password }, HttpStatusCode.OK);
     api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
-    const string categoryName = "Научная фантастика";
+    const string categoryName = "Science Fiction";
     var category = await GetOrCreateAsync<Category>("/api/categories", new { name = categoryName },
         item => item.Name == categoryName, categoryName);
 
-    const string firstName = "Анна";
-    const string lastName = "Орлова";
-    const string bio = "Автор научно-фантастических романов.";
+    const string firstName = "Anna";
+    const string lastName = "Orlova";
+    const string bio = "Author of science fiction novels.";
     var author = await GetOrCreateAsync<Author>("/api/authors", new { firstName, lastName, bio },
         item => item.FirstName == firstName && item.LastName == lastName && item.Bio == bio, lastName);
 
-    const string title = "Город на орбите";
+    const string title = "City in Orbit";
     const string isbn = "9780000000002";
     var book = await GetOrCreateAsync<Book>("/api/books", new
     {
         title,
-        description = "Роман о жизни на орбитальной станции.",
+        description = "A novel about life on an orbital station.",
         isbn,
         categoryId = category.Id,
         authorIds = new[] { author.Id }
     }, item => item.Title == title && item.Isbn == isbn && item.CategoryId == category.Id && item.AuthorIds.Contains(author.Id), isbn);
 
-    Console.WriteLine($"Книга «{book.Title}», ID {book.Id}");
+    Console.WriteLine($"Book \"{book.Title}\", ID {book.Id}");
     var stores = new[]
     {
-        (Name: "Booky — Кентрон", Address: "Ереван, Кентрон", Price: 2500m),
-        (Name: "Booky — Арабкир", Address: "Ереван, Арабкир", Price: 3000m)
+        (Name: "Booky — Kentron", Address: "Yerevan, Kentron", Price: 2500m),
+        (Name: "Booky — Arabkir", Address: "Yerevan, Arabkir", Price: 3000m)
     };
 
     var seededStores = new List<Store>();
@@ -83,16 +83,16 @@ try
         }
 
         var savedPrice = await api.GetFromJsonAsync<BookPrice>(path)
-            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
-        Console.WriteLine($"{store.Name}, ID {store.Id}, цена {savedPrice.Price} — GET {path}");
+            ?? throw new InvalidOperationException($"Empty response from {path}.");
+        Console.WriteLine($"{store.Name}, ID {store.Id}, price {savedPrice.Price} — GET {path}");
         seededStores.Add(store);
     }
 
     var sellerPassword = Environment.GetEnvironmentVariable("BOOKY_DEMO_SELLER_PASSWORD") ?? "Seller123!";
     var sellers = new[]
     {
-        (Email: "seller.kentron@booky.local", FirstName: "Арам", LastName: "Петросян", Quantities: new[] { 1, 2, 3 }),
-        (Email: "seller.arabkir@booky.local", FirstName: "Лилит", LastName: "Саргсян", Quantities: new[] { 2 })
+        (Email: "seller.kentron@booky.local", FirstName: "Aram", LastName: "Petrosyan", Quantities: new[] { 1, 2, 3 }),
+        (Email: "seller.arabkir@booky.local", FirstName: "Lilit", LastName: "Sargsyan", Quantities: new[] { 2 })
     };
 
     var adminAuthorization = api.DefaultRequestHeaders.Authorization;
@@ -111,7 +111,7 @@ try
 
         if (!seller.IsActive || seller.StoreId != store.Id)
         {
-            Console.WriteLine($"Продавец {plan.Email} неактивен или работает в другом магазине, продажи пропущены.");
+            Console.WriteLine($"Seller {plan.Email} is inactive or works in another store, so sales were skipped.");
             continue;
         }
 
@@ -121,7 +121,7 @@ try
         try
         {
             var existingSales = await api.GetFromJsonAsync<Sale[]>("/api/sales")
-                ?? throw new InvalidOperationException("Пустой ответ от /api/sales.");
+                ?? throw new InvalidOperationException("Empty response from /api/sales.");
             if (!existingSales.Any(sale => sale.SellerId == seller.Id))
             {
                 foreach (var quantity in plan.Quantities)
@@ -131,9 +131,9 @@ try
             }
 
             var sales = await api.GetFromJsonAsync<Sale[]>("/api/sales")
-                ?? throw new InvalidOperationException("Пустой ответ от /api/sales.");
+                ?? throw new InvalidOperationException("Empty response from /api/sales.");
             var own = sales.Where(sale => sale.SellerId == seller.Id).ToArray();
-            Console.WriteLine($"Продавец {plan.Email} ({store.Name}): продаж {own.Length}, выручка {own.Sum(sale => sale.TotalPrice)}");
+            Console.WriteLine($"Seller {plan.Email} ({store.Name}): {own.Length} sales, revenue {own.Sum(sale => sale.TotalPrice)}");
         }
         finally
         {
@@ -141,7 +141,7 @@ try
         }
     }
 
-    Console.WriteLine("Отчёты: GET /api/reports/sales-by-store, top-books, sales-by-seller, revenue-by-day");
+    Console.WriteLine("Reports: GET /api/reports/sales-by-store, top-books, sales-by-seller, revenue-by-day");
 }
 catch (Exception error) when (error is HttpRequestException or InvalidOperationException or TaskCanceledException)
 {
@@ -157,12 +157,12 @@ async Task<T> GetOrCreateAsync<T>(string path, object body, Func<T, bool> matche
     if (search is null)
     {
         items = await api.GetFromJsonAsync<T[]>(path)
-            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+            ?? throw new InvalidOperationException($"Empty response from {path}.");
     }
     else
     {
         var page = await api.GetFromJsonAsync<Page<T>>($"{path}?search={Uri.EscapeDataString(search)}&pageSize=100")
-            ?? throw new InvalidOperationException($"Пустой ответ от {path}.");
+            ?? throw new InvalidOperationException($"Empty response from {path}.");
         items = page.Items;
     }
 
@@ -174,16 +174,16 @@ async Task<T> PostAsync<T>(string path, object body, HttpStatusCode expectedStat
     using var response = await api.PostAsJsonAsync(path, body);
     if (response.StatusCode != expectedStatus)
     {
-        throw new InvalidOperationException($"POST {path} вернул {(int)response.StatusCode}, ожидался {(int)expectedStatus}.");
+        throw new InvalidOperationException($"POST {path} returned {(int)response.StatusCode}, expected {(int)expectedStatus}.");
     }
 
     return await response.Content.ReadFromJsonAsync<T>()
-        ?? throw new InvalidOperationException($"Пустой ответ от POST {path}.");
+        ?? throw new InvalidOperationException($"Empty response from POST {path}.");
 }
 
 static string ReadPassword()
 {
-    Console.Write("Пароль администратора: ");
+    Console.Write("Admin password: ");
     var password = new StringBuilder();
     for (var key = Console.ReadKey(intercept: true); key.Key != ConsoleKey.Enter; key = Console.ReadKey(intercept: true))
     {

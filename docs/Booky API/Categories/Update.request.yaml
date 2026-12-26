@@ -5,6 +5,6 @@ body:
   type: json
   content: |-
     {
-      "name": "Программирование и IT"
+      "name": "Programming and IT"
     }
 order: 4000

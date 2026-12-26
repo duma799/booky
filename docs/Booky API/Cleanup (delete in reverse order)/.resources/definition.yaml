@@ -2,7 +2,4 @@ $kind: collection
 description: |-
   A book or store cannot be deleted once it has sales: the relationships use Restrict, and the API returns 409. This is expected, because sales are history.
   Sellers are deactivated rather than deleted (soft delete). Deleting a price and selling without a price (400) are checked here because a price can be deleted.
-
-  После продаж книгу и магазин удалить нельзя: у связей с продажами стоит Restrict, API вернёт 409. Это ожидаемо, продажи — история.
-  Продавца не удаляют, а деактивируют (soft delete). Цена и продажа без цены (400) проверяются здесь, потому что цену можно удалить.
 order: 8000

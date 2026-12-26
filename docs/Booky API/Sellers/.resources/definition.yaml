@@ -1,6 +1,4 @@
 $kind: collection
 description: |-
   The admin creates a seller in store {{storeId}}, and the seller logs in. The seller's token is saved in {{sellerToken}}.
-
-  Админ создаёт продавца в магазине {{storeId}}, продавец логинится. Токен продавца сохраняется в {{sellerToken}}.
 order: 7200

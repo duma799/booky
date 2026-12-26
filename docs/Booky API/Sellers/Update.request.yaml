@@ -5,8 +5,8 @@ body:
   type: json
   content: |-
     {
-      "firstName": "Мария",
-      "lastName": "Петрова",
+      "firstName": "Maria",
+      "lastName": "Petrova",
       "storeId": {{storeId}}
     }
 scripts:

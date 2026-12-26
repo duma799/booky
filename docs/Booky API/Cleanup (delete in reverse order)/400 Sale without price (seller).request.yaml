@@ -1,8 +1,6 @@
 $kind: http-request
 description: |-
   The price has just been deleted, so the book cannot be sold in this store.
-
-  Цену только что удалили, поэтому продать книгу в этом магазине нельзя.
 url: "{{baseUrl}}/api/sales"
 method: POST
 body:

@@ -1,8 +1,6 @@
 $kind: http-request
 description: |-
   Checks ActionTimingFilter: the action waits 700 ms, and the API logs show a Warning, "Slow action ... took 7xx ms". Development only.
-
-  Проверка ActionTimingFilter: метод ждёт 700 мс, в логах API появится Warning «Slow action ... took 7xx ms». Только в Development.
 url: "{{baseUrl}}/api/diagnostics/slow?ms=700"
 method: GET
 auth:

@@ -5,8 +5,8 @@ body:
   type: json
   content: |-
     {
-      "name": "Booky Центр",
-      "address": "ул. Абая, 1"
+      "name": "Booky Central",
+      "address": "1 Abay Street"
     }
 scripts:
   - type: afterResponse

@@ -1,8 +1,6 @@
 $kind: http-request
 description: |-
   The store comes from the seller's database record, and the price is copied from book-prices at the time of sale.
-
-  Магазин берётся из записи продавца в базе, цена копируется из book-prices в момент продажи.
 url: "{{baseUrl}}/api/sales"
 method: POST
 body:

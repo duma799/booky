@@ -6,7 +6,7 @@ body:
   content: |-
     {
       "title": "Pro C# 10",
-      "description": "Основы C# и .NET 6",
+      "description": "C# and .NET 6 fundamentals",
       "isbn": "978-1-4842-7868-0",
       "categoryId": {{categoryId}},
       "authorIds": [

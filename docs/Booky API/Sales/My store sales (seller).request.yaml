@@ -1,8 +1,6 @@
 $kind: http-request
 description: |-
   Without storeId, a seller sees the sales of their own store.
-
-  Без storeId продавец видит продажи своего магазина.
 url: "{{baseUrl}}/api/sales"
 method: GET
 auth:
