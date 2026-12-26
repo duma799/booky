@@ -1,5 +1,8 @@
 $kind: http-request
-description: "Поиск по имени и фамилии без учёта регистра."
+description: |-
+  Case-insensitive search by first and last name.
+
+  Поиск по имени и фамилии без учёта регистра.
 url: "{{baseUrl}}/api/authors?search=троел&page=1&pageSize=5"
 method: GET
 scripts:

@@ -1,5 +1,8 @@
 $kind: http-request
-description: "Soft delete: IsActive = false. Логин продавца после этого вернёт 401."
+description: |-
+  Soft delete: IsActive = false. After this, the seller's login returns 401.
+
+  Soft delete: IsActive = false. Логин продавца после этого вернёт 401.
 url: "{{baseUrl}}/api/sellers/{{sellerId}}"
 method: DELETE
 scripts:

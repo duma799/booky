@@ -1,5 +1,8 @@
 $kind: http-request
-description: "Книги, у которых в магазине {{storeId}} есть цена от 1000 до 5000. Запускать после папки Book prices."
+description: |-
+  Books priced from 1000 to 5000 in store {{storeId}}. Run after the Book prices folder.
+
+  Книги, у которых в магазине {{storeId}} есть цена от 1000 до 5000. Запускать после папки Book prices.
 url: "{{baseUrl}}/api/books?storeId={{storeId}}&minPrice=1000&maxPrice=5000"
 method: GET
 scripts:

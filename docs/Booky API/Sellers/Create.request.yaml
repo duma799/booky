@@ -1,5 +1,8 @@
 $kind: http-request
-description: Email генерируется заново при каждом запуске, чтобы коллекцию можно было гонять повторно.
+description: |-
+  A new email is generated on every run, so the collection can be run repeatedly.
+
+  Email генерируется заново при каждом запуске, чтобы коллекцию можно было гонять повторно.
 url: "{{baseUrl}}/api/sellers"
 method: POST
 body:

@@ -1,3 +1,6 @@
 $kind: collection
-description: Продажи. Запросы с пометкой (seller) идут с токеном продавца {{sellerToken}}, остальные с токеном админа.
+description: |-
+  Sales. Requests marked (seller) use the seller's token {{sellerToken}}; the others use the admin's token.
+
+  Продажи. Запросы с пометкой (seller) идут с токеном продавца {{sellerToken}}, остальные с токеном админа.
 order: 7300

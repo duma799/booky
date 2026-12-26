@@ -1,5 +1,8 @@
 $kind: http-request
-description: В токене продавца есть claim store_id. Проверить можно на jwt.io.
+description: |-
+  The seller's token contains a store_id claim. You can check it on jwt.io.
+
+  В токене продавца есть claim store_id. Проверить можно на jwt.io.
 url: "{{baseUrl}}/api/auth/login"
 method: POST
 body:

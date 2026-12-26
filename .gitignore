@@ -492,6 +492,7 @@ $RECYCLE.BIN/
 # Personal notes and local tools
 /docs/*.md
 !/docs/ARCHITECTURE.md
+!/docs/ARCHITECTURE.ru.md
 /.postman/
 /postman/
 /skills/

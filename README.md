@@ -1,86 +1,90 @@
 # Booky API
 
-REST API книжного каталога на ASP.NET Core, EF Core и PostgreSQL. В каталоге есть категории, авторы, книги, магазины и цены. Цены хранятся по паре `(BookId, StoreId)`, поэтому у одной книги могут быть разные цены в разных магазинах. Продавцы продают книги в своём магазине, а отчёты считают выручку по магазинам, книгам, продавцам и дням.
+**English** | [Русский](README.ru.md)
 
-## Роли и доступ
+A REST API for a bookstore catalogue, built with ASP.NET Core, EF Core and PostgreSQL. The catalogue holds categories, authors, books, stores and prices. Prices are stored per `(BookId, StoreId)` pair, so the same book can cost different amounts in different stores. Sellers sell books in their own store, and reports calculate revenue by store, book, seller and day.
 
-Вход через `POST /api/auth/login` возвращает JWT. Токен передаётся в заголовке `Authorization: Bearer <token>`.
+For a detailed look at how the application works, see [Architecture](docs/ARCHITECTURE.md).
 
-| Роль | Как получить | Что может |
+## Roles and access
+
+Logging in through `POST /api/auth/login` returns a JWT. Send it in the `Authorization: Bearer <token>` header.
+
+| Role | How to get it | What it can do |
 |---|---|---|
-| `Viewer` | публичная регистрация `POST /api/auth/register` | читать каталог |
-| `Seller` | создаёт `SuperUser` через `POST /api/sellers` | читать каталог, продавать в своём магазине, смотреть продажи и отчёты своего магазина |
-| `SuperUser` | создаётся при запуске (`admin@booky.local`) | всё, включая продавцов и отчёты по всем магазинам |
+| `Viewer` | public registration through `POST /api/auth/register` | read the catalogue |
+| `Seller` | created by a `SuperUser` through `POST /api/sellers` | read the catalogue, sell in their own store, view their own store's sales and reports |
+| `SuperUser` | created at startup (`admin@booky.local`) | everything except making sales, including managing sellers and viewing reports for all stores |
 
-В токене продавца есть claim `store_id`. Продажа берёт продавца и его магазин из базы, поэтому перевод в другой магазин и увольнение действуют сразу. Уволенный продавец (`DELETE /api/sellers/{id}`, флаг `IsActive = false`) не может войти. Его продажи остаются в истории.
+A seller's token contains a `store_id` claim. A sale takes the seller and their store from the database, so for sales a transfer to another store or a dismissal takes effect immediately. A dismissed seller (`DELETE /api/sellers/{id}`, flag `IsActive = false`) cannot log in. Their sales stay in the history.
 
-Ошибки приходят в формате ProblemDetails (RFC 9457) с полями `traceId` и `correlationId`.
+Errors are returned as ProblemDetails (RFC 9457) with `traceId` and `correlationId` fields.
 
-## Списки: поиск, фильтры, пагинация
+## Lists: search, filters and paging
 
-Списки категорий, авторов, книг и магазинов возвращают страницу:
+The category, author, book and store lists return one page at a time:
 
 ```json
 { "items": [ ... ], "page": 1, "pageSize": 20, "totalCount": 57, "totalPages": 3 }
 ```
 
-- У всех: `search` (часть текста, без учёта регистра), `page` (с 1), `pageSize` (1..100, по умолчанию 20).
-- У книг ещё: `categoryId`, `authorId`, `storeId` (продаётся в магазине), `minPrice`, `maxPrice`, `sortBy=id|title`, `descending=true`. Пример: `GET /api/books?search=война&storeId=1&maxPrice=3000&sortBy=title&page=2&pageSize=10`.
+- All lists: `search` (part of the text, case-insensitive), `page` (from 1), `pageSize` (1..100, default 20).
+- Books also accept: `categoryId`, `authorId`, `storeId` (sold in that store), `minPrice`, `maxPrice`, `sortBy=id|title`, `descending=true`. Example: `GET /api/books?search=war&storeId=1&maxPrice=3000&sortBy=title&page=2&pageSize=10`.
 
-Методы контроллеров, которые выполняются дольше `Filters:SlowActionMs` (по умолчанию 500 мс), пишут Warning в лог. Проверка в Development: `GET /api/diagnostics/slow?ms=700`.
+Controller actions that take at least `Filters:SlowActionMs` (500 ms by default) write a Warning to the log. To check this in Development, call `GET /api/diagnostics/slow?ms=700`.
 
-## Продажи и отчёты
+## Sales and reports
 
-- `POST /api/sales` (Seller): `{ "bookId": 1, "quantity": 2 }`. Цена копируется из цены книги в магазине продавца в момент продажи. Если цены нет, ответ `400`.
-- `GET /api/sales?from&to&storeId`, `GET /api/sales/{id}`: продавец видит только свой магазин, `SuperUser` видит все.
-- `GET /api/reports/sales-by-store`, `top-books`, `sales-by-seller`, `revenue-by-day`. Параметры: `from` и `to` в формате `YYYY-MM-DD` (по умолчанию последние 30 дней, период не больше года), `storeId`, `limit` для `top-books` (1..100, по умолчанию 10). Запрос продавца по чужому магазину возвращает `403`.
+- `POST /api/sales` (Seller): `{ "bookId": 1, "quantity": 2 }`. The price is copied from the book's price in the seller's store at the time of sale. If there is no price, the response is `400`.
+- `GET /api/sales?from&to&storeId`, `GET /api/sales/{id}`: a seller sees only their own store, a `SuperUser` sees all stores.
+- `GET /api/reports/sales-by-store`, `top-books`, `sales-by-seller`, `revenue-by-day`. Parameters: `from` and `to` in `YYYY-MM-DD` format (the last 30 days by default, one year at most), `storeId`, and `limit` for `top-books` (1..100, default 10). A seller who requests another store gets `403`.
 
-## Запуск после клонирования
+## Running from a fresh clone
 
-Понадобится запущенный Docker с Compose. Выполняйте команды из корня репозитория.
+You need Docker with Compose, up and running. Run the commands from the repository root.
 
 ```sh
 docker compose up --build -d
 ```
 
-Настраивать ничего не нужно: в `compose.yaml` есть значения по умолчанию для локального показа. Админ: `admin@booky.local`, пароль `Admin123!`.
+No setup is needed: `compose.yaml` contains default values for a local demo. The admin account is `admin@booky.local` with the password `Admin123!`.
 
-Чтобы задать свои значения, скопируйте `.env.example` в `.env` и заполните его **до первого запуска**. Пароль базы состоит из букв и цифр. В пароле администратора минимум 6 символов: заглавная и строчная буквы, цифра и спецсимвол. `BOOKY_JWT_KEY` не короче 32 символов, например `openssl rand -base64 48`. Вне локальной машины значения по умолчанию использовать нельзя.
+To use your own values, copy `.env.example` to `.env` and fill it in **before the first run**. The database password should contain only letters and digits. The admin password needs at least 6 characters, including an uppercase letter, a lowercase letter, a digit and a special character. `BOOKY_JWT_KEY` must be at least 32 characters long, for example the output of `openssl rand -base64 48`. Do not use the default values anywhere except your local machine.
 
-Compose запустит PostgreSQL, а API применит миграции, создаст роли и учётную запись `SuperUser` по этим настройкам. Повторный запуск с тем же email сохраняет существующую учётную запись и её пароль. Файл `.env` исключён из Git, данные PostgreSQL сохраняются в Docker-томе.
+Compose starts PostgreSQL. The API then applies the migrations and creates the roles and the `SuperUser` account from these settings. Running it again with the same email keeps the existing account and its password. The `.env` file is excluded from Git, and PostgreSQL data is kept in a Docker volume.
 
-После запуска откройте [Swagger UI](http://localhost:5080/swagger/index.html) и войдите через `POST /api/auth/login` с email и паролем администратора. Скопируйте `accessToken` в **Authorize**. Состояние API проверяется по [localhost:5080/health](http://localhost:5080/health), а журнал запуска доступен через `docker compose logs api`. Для остановки используйте `docker compose down`.
+Once it is running, open [Swagger UI](http://localhost:5080/swagger/index.html) and log in through `POST /api/auth/login` with the admin email and password. Copy the `accessToken` into **Authorize**. Check the API's health at [localhost:5080/health](http://localhost:5080/health), and view the startup log with `docker compose logs api`. To stop everything, use `docker compose down`.
 
-## Запуск из Rider или через .NET CLI
+## Running from Rider or the .NET CLI
 
-Для запуска API на хосте используйте .NET 11 SDK и доступный PostgreSQL. Задайте строку подключения и параметры администратора в User Secrets проекта `src/Booky.Api`.
+To run the API directly on your machine, you need the .NET 11 SDK and a PostgreSQL server you can connect to. Set the connection string, admin account and JWT key in the User Secrets of the `src/Booky.Api` project.
 
 ```sh
 dotnet user-secrets set 'ConnectionStrings:Booky' 'Host=localhost;Database=booky;Username=booky;Password=LOCAL_DB_PASSWORD' --project src/Booky.Api
 dotnet user-secrets set 'BookyAdmin:Email' 'admin@booky.local' --project src/Booky.Api
 dotnet user-secrets set 'BookyAdmin:Password' 'LOCAL_ADMIN_PASSWORD' --project src/Booky.Api
+dotnet user-secrets set 'Jwt:SigningKey' 'LOCAL_JWT_KEY_AT_LEAST_32_CHARACTERS' --project src/Booky.Api
 dotnet tool restore
 dotnet ef database update --project src/Booky.Api --startup-project src/Booky.Api -- --environment Development
 dotnet run --project src/Booky.Api --launch-profile http
 ```
 
-Подставьте параметры своего PostgreSQL и пароль администратора. Для запуска из Rider после миграций выберите профиль `http`.
+Replace the placeholders with your own PostgreSQL settings, admin password and JWT key. To run from Rider after applying the migrations, choose the `http` profile.
 
-## Демонстрационные данные
+## Demo data
 
-Оставьте API запущенным. При наличии .NET 11 SDK выполните в другом терминале из корня репозитория:
+Leave the API running. With the .NET 11 SDK installed, run this in another terminal from the repository root:
 
 ```sh
 dotnet run --file scripts/SeedDemo.cs
 ```
 
-Введите email и пароль локального `SuperUser`. Команда добавит одну книгу с автором и категорией, два магазина и цены `2500` и `3000`. В каждом магазине появится продавец (`seller.kentron@booky.local` и `seller.arabkir@booky.local`, пароль `Seller123!` или значение `BOOKY_DEMO_SELLER_PASSWORD`) с несколькими продажами, чтобы отчёты не были пустыми. Команда напечатает фактические ID, пути и выручку для проверки. При повторном запуске она использует существующие записи и не дублирует продажи.
+Enter the email and password of your local `SuperUser`. The command adds one book with an author and a category, plus two stores with prices of `2500` and `3000`. Each store gets a seller (`seller.kentron@booky.local` and `seller.arabkir@booky.local`, password `Seller123!` or the value of `BOOKY_DEMO_SELLER_PASSWORD`) with a few sales, so the reports are not empty. The command prints the actual IDs, paths and revenue so you can check them. If you run it again, it uses the existing records and does not duplicate sales.
 
-Для показа войдите через `POST /api/auth/login` и вставьте `accessToken` в **Authorize** в Swagger. Выполните `GET /api/stores/{id}/books` для обоих магазинов. Затем обновите одну цену через `PUT /api/book-prices/{bookId}/{storeId}` и снова прочитайте обе цены. С токеном `Viewer` этот `PUT` вернёт `403`, с токеном `SuperUser` — `204`.
+For a demo, log in through `POST /api/auth/login` and paste the `accessToken` into **Authorize** in Swagger. Call `GET /api/stores/{id}/books` for both stores. Then update one price through `PUT /api/book-prices/{bookId}/{storeId}` and read both prices again. With a `Viewer` token this `PUT` returns `403`; with a `SuperUser` token it returns `204`.
 
-Для отчётов выполните `GET /api/reports/sales-by-store` с токеном `SuperUser`. Выручка совпадёт с суммой, которую напечатала команда. С токеном продавца тот же запрос покажет только его магазин.
+For reports, call `GET /api/reports/sales-by-store` with a `SuperUser` token. If the database contains only demo data, the revenue matches the total of the amounts printed by the command. With a seller's token, the same request shows only their store.
 
-## Коллекция Postman
+## Postman collection
 
-Импортируйте `docs/Booky API.postman_collection.json` (Postman → Import). Исходники той же коллекции в формате Postman v3 лежат в `docs/Booky API/`. Пароль администратора по умолчанию уже записан в переменной коллекции `adminPassword`, при своём `.env` поменяйте её. Выполните папки сверху вниз: Auth → каталог → Sellers → Sales → Reports → Errors → Cleanup. Созданные ID и токен продавца сохраняются в переменные коллекции.
-
+Import `docs/Booky API.postman_collection.json` (Postman → Import). The source of the same collection, in Postman v3 format, is in `docs/Booky API/`. The default admin password is already set in the `adminPassword` collection variable; change it if you use your own `.env`. Run the folders from top to bottom: Auth → catalogue → Sellers → Sales → Reports → Errors → Cleanup. The created IDs and the seller's token are saved in collection variables.

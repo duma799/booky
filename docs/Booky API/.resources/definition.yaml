@@ -1,5 +1,10 @@
 $kind: collection
 description: |-
+  1. Run the Auth folder from top to bottom: Login as admin comes last, and its token is saved in {{token}}. The admin password is in the adminPassword collection variable (the default comes from compose.yaml). If you set your own in .env, change it here.
+  2. Then run the requests from top to bottom: created IDs are saved in variables.
+  3. The Sellers folder creates a seller and saves their token in {{sellerToken}}: requests marked (seller) run as that seller.
+  4. Login as viewer replaces {{token}} with a Viewer token. To get admin rights back, run Login as admin.
+
   1. Запусти Auth сверху вниз: последним идёт Login as admin, его токен сохранится в {{token}}. Пароль админа лежит в переменной коллекции adminPassword (по умолчанию из compose.yaml). Если задал свой в .env, поменяй её.
   2. Дальше запросы можно выполнять сверху вниз: созданные id сохраняются в переменные.
   3. Папка Sellers создаёт продавца и сохраняет его токен в {{sellerToken}}: запросы с пометкой (seller) идут от его имени.

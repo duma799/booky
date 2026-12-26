@@ -1,3 +1,6 @@
 $kind: collection
-description: Примеры ошибок в формате ProblemDetails. Запускай после папки Reports и до Cleanup.
+description: |-
+  Examples of errors in ProblemDetails format. Run after the Reports folder and before Cleanup.
+
+  Примеры ошибок в формате ProblemDetails. Запускай после папки Reports и до Cleanup.
 order: 7500

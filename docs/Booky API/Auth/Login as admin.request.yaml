@@ -1,5 +1,8 @@
 $kind: http-request
-description: Логинится и сохраняет accessToken в переменную {{token}}. Все остальные запросы берут его автоматически.
+description: |-
+  Logs in and saves the accessToken in the {{token}} variable. Other requests use it automatically, except those marked (seller).
+
+  Логинится и сохраняет accessToken в переменную {{token}}. Все остальные запросы берут его автоматически.
 url: "{{baseUrl}}/api/auth/login"
 method: POST
 body:

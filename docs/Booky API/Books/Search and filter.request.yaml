@@ -1,5 +1,8 @@
 $kind: http-request
-description: "Поиск по названию и ISBN (search), фильтры categoryId, authorId, storeId, minPrice, maxPrice, сортировка sortBy=id|title и descending, пагинация page и pageSize (1..100)."
+description: |-
+  Search by title and ISBN (search), filters categoryId, authorId, storeId, minPrice, maxPrice, sorting with sortBy=id|title and descending, paging with page and pageSize (1..100).
+
+  Поиск по названию и ISBN (search), фильтры categoryId, authorId, storeId, minPrice, maxPrice, сортировка sortBy=id|title и descending, пагинация page и pageSize (1..100).
 url: "{{baseUrl}}/api/books?search=pro%20c%23&categoryId={{categoryId}}&authorId={{authorId}}&sortBy=title&page=1&pageSize=10"
 method: GET
 scripts:
